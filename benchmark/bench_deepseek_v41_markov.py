@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-"""Microbenchmark: the sharded DSpark Markov chain (sm103/markov.py), microseconds per launch.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
+"""Microbenchmark: the sharded DSpark Markov chain (gfx938/markov.py), microseconds per launch.
 
 One process per GPU, set up as serving builds it (vocab 129,280, rank dim 256, 5 draft
 positions, FP32 step-logits cache, BF16 local base-logits shard, max_bs 64). For every row
@@ -25,7 +26,7 @@ import statistics
 import torch
 import torch.distributed as dist
 
-from sgl_nvidia_mega.deepseek_v41.sm103.markov import ShardedMarkov
+from sgl_nvidia_mega.deepseek_v41.gfx938.markov import ShardedMarkov
 
 VOCAB = 129_280
 RANK_DIM = 256
@@ -174,7 +175,7 @@ def _worker(rank: int, args) -> None:
 
 def _last_stamps(chain, launches: int, direct: bool) -> torch.Tensor:
     """The stamps of the last ``launches`` narrow launches, oldest first (CPU int64)."""
-    from sgl_nvidia_mega.deepseek_v41.sm103.markov import STAMP_RING
+    from sgl_nvidia_mega.deepseek_v41.gfx938.markov import STAMP_RING
 
     # CTA 0's launch counter: the direct exchange's at word 512, the fold's at 256
     count = int(chain.control[512 if direct else 256].item())

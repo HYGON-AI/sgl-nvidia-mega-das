@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-"""The Qwen3.5 decode hop (``qwen3_5/sm103/hop``) on 4 SM100-family GPUs (GB300) with
+# Modified by Hygon Information Technology Co., Ltd., 2026.
+"""The Qwen3.5 decode hop (``qwen3_5/gfx938/hop``) on 4 SM100-family GPUs (GB300) with
 NVLink multicast, against SGLang's FlashInfer MNNVL CuTe DSL fusion workspace as the
 verify server builds it (hidden 4096, top-10, no early shared-expert load), bit for bit:
 
@@ -64,7 +65,7 @@ def pair(rank):
     )
     from sglang.srt.runtime_context import get_spec
 
-    from sgl_nvidia_mega.qwen3_5.sm103.hop import Hop
+    from sgl_nvidia_mega.qwen3_5.gfx938.hop import Hop
 
     group = ps.get_tp_group().device_group
     device = torch.device(f"cuda:{torch.cuda.current_device()}")
@@ -157,7 +158,7 @@ def test_hop_matches_flashinfer_fusion(rank, pair):
 def test_finalize_reads_routing_after_the_wait_and_identity_rows(rank, pair):
     """The finalize reads routing after its PDL wait; registered identity maps need
     no load. Both cases match the fusion with a late rank and freshly written routing."""
-    from sgl_nvidia_mega.qwen3_5.sm103 import hop as H
+    from sgl_nvidia_mega.qwen3_5.gfx938 import hop as H
 
     fusion, hop = pair
     world = ps.get_tp_group().world_size
@@ -187,7 +188,7 @@ def test_identity_rows_registry_keeps_its_buffers(rank):
     """A registered identity row map stays allocated after its caller drops it."""
     import gc
 
-    from sgl_nvidia_mega.qwen3_5.sm103 import hop as H
+    from sgl_nvidia_mega.qwen3_5.gfx938 import hop as H
 
     device = torch.device(f"cuda:{torch.cuda.current_device()}")
     n = MAX_M * TOP_K
@@ -259,7 +260,7 @@ def _errors(got, ref):
 def test_out_proj_push_holds_to_fp64_and_its_all_reduce_only_consumes(rank, pair):
     from sglang.srt.layers.quantization.fp8_utils import flashinfer_bmm_fp8
 
-    from sgl_nvidia_mega.qwen3_5.sm103.hop import pack_out_proj
+    from sgl_nvidia_mega.qwen3_5.gfx938.hop import pack_out_proj
 
     fusion, hop = pair
     device = torch.device(f"cuda:{torch.cuda.current_device()}")
@@ -305,9 +306,9 @@ def test_out_proj_push_holds_to_fp64_and_its_all_reduce_only_consumes(rank, pair
 
 
 def test_lowm_push_is_its_partial_and_its_all_reduce_only_consumes(rank, pair):
-    """Slot lowm_push: the low-M out_proj / o_proj launch (sm103/lowm) with the hop push stores the
+    """Slot lowm_push: the low-M out_proj / o_proj launch (gfx938/lowm) with the hop push stores the
     same partial as without it, and the all-reduce that only consumes it is the fusion's, bit for bit."""
-    from sgl_nvidia_mega.qwen3_5.sm103 import lowm
+    from sgl_nvidia_mega.qwen3_5.gfx938 import lowm
 
     fusion, hop = pair
     device = torch.device(f"cuda:{torch.cuda.current_device()}")

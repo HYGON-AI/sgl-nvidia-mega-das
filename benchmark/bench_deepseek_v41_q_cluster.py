@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Slot attn_q_cluster alone on one GPU: the cluster kernel's registers and local memory,
 and its time against the chain's pair and the attn_q_norm_gemm launch, each behind a
 wqkv_a low-latency GEMM (PDL) over a CUDA graph of 14 layers with distinct weights.
@@ -12,9 +13,9 @@ import statistics
 
 import torch
 
-from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import q_cluster, q_norm_gemm
-from sgl_nvidia_mega.deepseek_v41.sm103.attention.q_norm_quant import rmsnorm_mxfp8
+from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import q_cluster, q_norm_gemm
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention.q_norm_quant import rmsnorm_mxfp8
 
 K, QKV_N, HIDDEN, N, EPS, LAYERS = 1280, 1792, 4096, 4096, 1e-6, 14
 

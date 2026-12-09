@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """The Qwen3.5 megakernel's runtime on CPU: the steps it covers, the binding and the
 EAGLE entries at build, the MTP draft spec, the step state and the parity check."""
 
@@ -83,7 +84,7 @@ def test_an_explicit_empty_policy_keeps_every_slot_off(monkeypatch):
 def test_cp_slots_build_the_plugin_state_before_validation(monkeypatch):
     from sglang.srt.kernel_plugins.nvidia import binding as plugin_binding
 
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
 
     built = object()
     calls = []
@@ -117,7 +118,7 @@ def test_cp_slots_refuse_an_incompatible_page_and_skip_an_unbuilt_topology(
     monkeypatch.setenv(runtime.SLOTS_ENV, "skv2_cp")
     from sglang.srt.kernel_plugins.nvidia import binding as plugin_binding
 
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
 
     monkeypatch.setattr(runtime, "SLOTS", frozenset({"skv2_cp"}))
     monkeypatch.setattr(
@@ -199,7 +200,7 @@ def test_config_filter_derives_attention_tp_before_publication(monkeypatch):
 @pytest.mark.parametrize("tp", [1, 2, 3, 4, 6, 8, 16, 32])
 def test_cp_topology_predicate_matches_state_creation(monkeypatch, tp):
     from sgl_nvidia_mega.qwen3_5 import cp_lite_topology
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
 
     made = []
     binding = SimpleNamespace(tp_size=tp, tp_rank=0, tp_device_group=object())
@@ -217,7 +218,7 @@ def test_cp_topology_predicate_matches_state_creation(monkeypatch, tp):
     [(4, 3, (3, 4, 2, 8)), (8, 7, (7, 8, 4, 4))],
 )
 def test_cp_state_uses_the_pinned_qwen35_head_topology(monkeypatch, tp, rank, want):
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
 
     calls = []
     group = object()
@@ -242,7 +243,7 @@ def test_cp_state_uses_the_pinned_qwen35_head_topology(monkeypatch, tp, rank, wa
 
 
 def test_requested_cp_state_does_not_restore_a_device_length_gate():
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
 
     cp = CpLite.__new__(CpLite)
     cp.min_kv = {}
@@ -252,8 +253,8 @@ def test_requested_cp_state_does_not_restore_a_device_length_gate():
 
 
 def test_cp_exact_selector_admits_verify_128_and_q1_64():
-    from sgl_nvidia_mega.qwen3_5.sm103.attention import q35_cp_fused as fused
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention import q35_cp_fused as fused
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
 
     cp = CpLite.__new__(CpLite)
     cp.cp = 4
@@ -266,8 +267,8 @@ def test_cp_exact_selector_admits_verify_128_and_q1_64():
 
 
 def test_cp_call_override_pairs_the_exact_partial_and_merge_order(monkeypatch):
-    from sgl_nvidia_mega.qwen3_5.sm103.attention import q35_cp_lite as cp_module
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention import q35_cp_lite as cp_module
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
 
     class Kernel:
         def __getitem__(self, grid):
@@ -318,8 +319,8 @@ def test_cp_call_override_pairs_the_exact_partial_and_merge_order(monkeypatch):
 
 
 def test_cp_fold_call_override_selects_the_r11_plain_merge(monkeypatch):
-    from sgl_nvidia_mega.qwen3_5.sm103.attention import q35_cp_lite as cp_module
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention import q35_cp_lite as cp_module
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
 
     calls = []
 
@@ -396,8 +397,8 @@ def test_cp_fold_call_override_selects_the_r11_plain_merge(monkeypatch):
 
 
 def test_cp_exact_plain_merge_does_not_pass_feature_constexprs(monkeypatch):
-    from sgl_nvidia_mega.qwen3_5.sm103.attention import q35_cp_lite as cp_module
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention import q35_cp_lite as cp_module
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
 
     calls = []
 
@@ -467,7 +468,7 @@ def test_cp_exact_plain_merge_does_not_pass_feature_constexprs(monkeypatch):
 
 
 def test_cp_gate_epilogue_offer_is_consumed_once():
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
 
     cp = CpLite.__new__(CpLite)
     cp._gate_epilogue = None
@@ -1040,7 +1041,7 @@ def test_the_draft_slots_name_what_they_need(monkeypatch, slots, want):
 
 def test_the_draft_target_path_uses_its_validated_engine_ranges():
     from sgl_nvidia_mega.qwen3_5.draft import moe_mkm
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import mkm
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import mkm
 
     draft = moe_mkm.DraftMkm(None, wide=True)
     assert [
@@ -1408,7 +1409,7 @@ def test_a_multi_request_draft_loop_takes_the_sharded_top1(monkeypatch):
 
 def test_the_draft_embeds_through_the_exchange_where_it_fits():
     from sgl_nvidia_mega.qwen3_5.draft.parts import Parts
-    from sgl_nvidia_mega.qwen3_5.sm103.draft.embed import MAX_ROWS
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft.embed import MAX_ROWS
 
     calls = []
     parts = Parts.__new__(Parts)

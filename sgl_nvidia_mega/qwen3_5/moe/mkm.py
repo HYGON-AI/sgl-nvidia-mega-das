@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Slot ``mkm``, on slot ``route``'s outputs: the top-10, FC1, SwiGLU, the NVFP4
-requantization and FC2 of up to 7 rows in one launch (``sm103/moe/mkm.py``), in place of
+requantization and FC2 of up to 7 rows in one launch (``gfx938/moe/mkm.py``), in place of
 the trtllm runner's routing and its two GEMMs. Its rows and expert weights reach
 SGLang's deferred finalize as the runner's would, in expert order (an identity
 permutation).
@@ -77,7 +78,7 @@ def unsupported(mlp) -> str:
     parallelism, softmax top-10 renormalized, plain SwiGLU."""
     from sglang.srt.layers.moe.utils import RoutingMethodType
 
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import mkm
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import mkm
 
     experts, cfg = mlp.experts, mlp.topk.topk_config
     e, h, i = mkm.EXPERTS, mkm.HIDDEN, experts.w2_weight.shape[-1] * 2
@@ -138,7 +139,7 @@ def routing_unsupported(mlp) -> str:
     reads this rank's window from local_expert_offset."""
     from sglang.srt.layers.moe.utils import RoutingMethodType
 
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import mkm
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import mkm
 
     experts, cfg = mlp.experts, mlp.topk.topk_config
     if experts.w13_weight.dtype != torch.uint8 or experts.w13_weight.shape[0] != (
@@ -180,7 +181,7 @@ def routed(
     )
     from sglang.srt.layers.moe.token_dispatcher.standard import StandardCombineInput
 
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import mkm
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import mkm
 
     experts = mlp.experts
     gemm2_out, expert_weights = mkm.mkm_moe(

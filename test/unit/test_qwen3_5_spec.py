@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """The Qwen3.5 megakernel's spec on CPU: the setups SGLang's startup checks accept
 and refuse with it, the slot requests it refuses before the load, and the slot plan."""
 
@@ -519,9 +520,9 @@ def test_the_slot_plan_gates_each_slot_by_the_rows_its_kernels_serve():
 
 
 def test_the_slot_plans_row_bounds_are_the_kernels():
-    from sgl_nvidia_mega.qwen3_5.sm103 import hop
-    from sgl_nvidia_mega.qwen3_5.sm103.attention import mka
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import mkm, router
+    from sgl_nvidia_mega.qwen3_5.gfx938 import hop
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention import mka
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import mkm, router
 
     assert plan.ROUTE_MAX_ROWS == router.MAX_TOKENS
     assert plan.ROUTE_TOPK_MAX_ROWS == router.TOPK_MAX_ROWS
@@ -542,7 +543,7 @@ def test_the_slot_plans_row_bounds_are_the_kernels():
 
 
 def test_the_validated_moe_schedules_are_shape_closed():
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import mkm
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import mkm
 
     assert mkm.MKM7_DEFINES == (
         "-DSPEC_STAGES=3",
@@ -567,7 +568,7 @@ def test_the_validated_moe_schedules_are_shape_closed():
     "rows", [56, 112, 126, 128, 129, 133, 140, 168, 224, 256, 280, 512]
 )
 def test_bal_changes_only_the_wide_engine_schedule(rows):
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import mkm
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import mkm
 
     engine = mkm.engine_rows(rows)
     off = mkm.engine_options(engine)
@@ -585,7 +586,7 @@ def test_bal_changes_only_the_wide_engine_schedule(rows):
     "rows,plain", [(129, False), (210, False), (211, True), (280, True)]
 )
 def test_bal_internal_row_cap_selects_the_static_split(monkeypatch, rows, plain):
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import mkm
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import mkm
 
     monkeypatch.setattr(mkm, "WIDE_BAL_MAX_ROWS", 210)
     engine = mkm.engine_rows(rows)

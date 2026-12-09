@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/layers/moe/moe_runner/flashinfer_trtllm.py
 # (fused_experts_none_to_flashinfer_trtllm_fp4, its routed deferred-finalize branch).
@@ -77,7 +78,7 @@ class Width:
 
     def __init__(self):
         self.runner = None
-        self.tables = None  # sm103.moe.router.RouteTables of the tactic's tile_n
+        self.tables = None  # gfx938.moe.router.RouteTables of the tactic's tile_n
         self.tactic: Optional[list] = None
         self.workspace: Optional[tuple] = None
 
@@ -198,7 +199,7 @@ def width(experts, x: torch.Tensor) -> Width:
     from sglang.srt.utils.triton_utils import next_power_of_2
 
     from sgl_nvidia_mega.qwen3_5.moe import tactics
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import router
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import router
 
     m = x.shape[0]
     window = (local_offset(experts), experts.num_local_experts)

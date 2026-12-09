@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Slot attn_core_lean in isolation: 30 attention launches back to back in one CUDA graph,
 muLLM's one-launch core (v41_new pool) against the shipped swap-AB + narrow combine (V4
 pool; cluster merge on and off), 8 heads, PDL chain form. Microseconds per layer, median
@@ -18,7 +19,7 @@ import torch
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "test", "kernels"))
 from test_deepseek_v41_core_lean import Case  # noqa: E402
 
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import swapab  # noqa: E402
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import swapab  # noqa: E402
 
 
 def _graph(fn, layers):

@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Copyright (c) 2026 Hygon Information Technology Co., Ltd.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """A covered step's embedding, Engram prefetch and capture mean on one GPU (GB300 where
 noted), against SGLang's.
 
@@ -40,8 +42,9 @@ except ImportError:
 VOCAB, HIDDEN, TP = 129280, 5120, 4  # DeepSeek-V4.1-Flash's table, sharded at TP4
 
 needs_embedding = pytest.mark.skipif(
-    not torch.cuda.is_available() or torch.cuda.get_device_capability()[0] != 10,
-    reason="needs an SM100-family GPU",
+    # HIP-PORT: the embedding kernels are ours (jit-built), so a HCU runs them.
+    not torch.cuda.is_available(),
+    reason="needs a GPU",
 )
 
 
@@ -108,13 +111,9 @@ N, K, HASH_COLS = 25600, 6144, 12  # DeepSeek-V4.1-Flash's WKV
 
 
 def _engram_ready() -> bool:
-    if not torch.cuda.is_available() or torch.cuda.get_device_capability()[0] != 10:
-        return False
-    try:
-        import flashinfer  # noqa: F401
-    except ImportError:
-        return False
-    return True
+    # HIP-PORT: the exchange kernel is ours; the FlashInfer-referenced cases are
+    # marked off below.
+    return torch.cuda.is_available()
 
 
 needs_engram = pytest.mark.skipif(
@@ -140,6 +139,7 @@ def wkv():
 @needs_engram
 @pytest.mark.parametrize("tp", [4, 8], ids=["tp4", "tp8"])
 @pytest.mark.parametrize("rows", [1, 6, 16])
+@pytest.mark.skip(reason="HIP-PORT: the reference is FlashInfer's MXFP8 blockscaled linear")
 def test_the_column_quarters_sum_to_sglangs_wkv(wkv, rows, tp):
     from sglang.srt.layers.quantization.fp8_utils import (
         flashinfer_mxfp8_blockscaled_linear,

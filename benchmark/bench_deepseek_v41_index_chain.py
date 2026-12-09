@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Microbenchmark on one GPU: DeepSeek-V4.1's index layers as the plugin chains them at
 verify widths, beside reuse layers, over a CUDA graph.
 
@@ -56,14 +57,14 @@ import torch
 
 from sgl_nvidia_mega.deepseek_v41.attention import chain as chain_mod
 from sgl_nvidia_mega.deepseek_v41.attention import indexer as indexer_mod
-from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import (
+from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import (
     q_cluster,
     q_norm_gemm,
     swapab,
     wo_a,
 )
-from sgl_nvidia_mega.deepseek_v41.sm103.attention.q_norm_quant import rmsnorm_mxfp8
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention.q_norm_quant import rmsnorm_mxfp8
 
 HIDDEN, Q_LORA, KV_DIM = 5120, 1280, 512
 QKV_N = Q_LORA + KV_DIM
@@ -265,7 +266,7 @@ class Step:
     def run(self, arm):
         import functools
 
-        from sgl_nvidia_mega.deepseek_v41.sm103.attention import reindex_select as rs
+        from sgl_nvidia_mega.deepseek_v41.gfx938.attention import reindex_select as rs
 
         # old: the fused consumer's dependents launch before it writes the selection (as
         # before trigger_after_write)

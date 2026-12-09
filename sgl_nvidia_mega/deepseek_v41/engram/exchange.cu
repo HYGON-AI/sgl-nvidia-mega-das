@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// Modified by Hygon Information Technology Co., Ltd., 2026.
 //
 // Derived from muLLM v0.4.1 (NVIDIA Corporation, Apache-2.0): its DeepSeek-V4.1 Engram
 // kernels' TP all-gather of the Engram projection's shards (the publish kernel, and the
@@ -42,31 +43,43 @@ namespace {
 constexpr int kThreads = 256;
 
 __device__ __forceinline__ void StoreWords(u64 base, i64 word, uint4 value) {
+    #if 0  // HIP-PORT: PTX asm disabled, re-implement for HCU
   asm volatile("st.global.relaxed.sys.v4.u32 [%0], {%1, %2, %3, %4};" ::"l"(
-                   reinterpret_cast<u32*>(base) + word),
-               "r"(value.x), "r"(value.y), "r"(value.z), "r"(value.w)
-               : "memory");
+                     reinterpret_cast<u32*>(base) + word),
+                 "r"(value.x), "r"(value.y), "r"(value.z), "r"(value.w)
+                 : "memory");
+  #endif  // HIP-PORT
+  ;
 }
 
 __device__ __forceinline__ uint4 LoadWords(const u32* address) {
   uint4 value;
+    #if 0  // HIP-PORT: PTX asm disabled, re-implement for HCU
   asm volatile("ld.global.relaxed.sys.v4.u32 {%0, %1, %2, %3}, [%4];"
-               : "=r"(value.x), "=r"(value.y), "=r"(value.z), "=r"(value.w)
-               : "l"(address)
-               : "memory");
+                 : "=r"(value.x), "=r"(value.y), "=r"(value.z), "=r"(value.w)
+                 : "l"(address)
+                 : "memory");
+  #endif  // HIP-PORT
+  ;
   return value;
 }
 
 __device__ __forceinline__ u64 GlobalTimer() {
   u64 t;
+    #if 0  // HIP-PORT: PTX asm disabled, re-implement for HCU
   asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t));
+  #endif  // HIP-PORT
+  ;
   return t;
 }
 
 // A missed wait deadline: store to address 0x0, then trap (the plugin's fail-stop).
 __device__ __noinline__ void FaultAtNull() {
+    #if 0  // HIP-PORT: PTX asm disabled, re-implement for HCU
   asm volatile(
-      "{\n\t.reg .u64 a;\n\tmov.u64 a, 0;\n\tst.volatile.global.u32 [a], 0;\n\ttrap;\n\t}" ::: "memory");
+        "{\n\t.reg .u64 a;\n\tmov.u64 a, 0;\n\tst.volatile.global.u32 [a], 0;\n\ttrap;\n\t}" ::: "memory");
+  #endif  // HIP-PORT
+  ;
 }
 
 __device__ __forceinline__ u32 ReadEpoch(const u32* control) {

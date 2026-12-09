@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """The mHC coefficients at decode rows from one DeepGEMM TF32 prenorm (slot
 ``hc_prenorm``).
 
@@ -11,7 +12,7 @@ Sinkhorn kernel sums the 16 partials. Both kernels stay on the stats stream SGLa
 forks for them; the coefficients differ from SGLang's by the TF32 rounding of the
 weight, within ``spec.NUMERICS`` (``hc_prenorm``).
 
-With slot ``hc_coeff_fused`` one kernel (``sm103/hc_coeff.py``) does both, bit for bit
+With slot ``hc_coeff_fused`` one kernel (``gfx938/hc_coeff.py``) does both, bit for bit
 the pair: its build checks that on the model's own weights.
 """
 
@@ -106,7 +107,7 @@ def build_fused(subs, device, group) -> str:
     ``subs`` (HcSubLayers) and check it against the pair, bit for bit, at every row
     count on each sublayer's weights. "" when served, else why not (alike on every
     rank: each rank's verdict is gathered)."""
-    from sgl_nvidia_mega.deepseek_v41.sm103.hc_coeff import HcCoeff
+    from sgl_nvidia_mega.deepseek_v41.gfx938.hc_coeff import HcCoeff
 
     kernels, error = {}, ""
     try:

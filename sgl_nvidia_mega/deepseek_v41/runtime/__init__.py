@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """The megakernel runtime: the executor of a covered decode step (``executor``), its
 per-step state (``state``), the embedding (``embedding``), and ``build``, which SGLang
 runs through the spec once the model is prepared and before the KV cache is sized."""
@@ -219,7 +220,7 @@ DRAFT_SLOTS = frozenset(
 # differed and one prompt took an extra verify step, with the same target outputs);
 # attn_indexer_narrow: slot attn_indexer at the swap-AB widths too (1-24 rows);
 # attn_indexer_fused: that, and the candidate consumers' logits + top-k at 1-8 rows in
-# one cluster launch, sm103/attention/reindex_select.py;
+# one cluster launch, gfx938/attention/reindex_select.py;
 # target_lm_head_mxfp8 / draft_lm_head_mxfp8: the target's / the draft's LM head at 1-8
 # rows on an MXFP8 copy of the shard, a numerics change; the draft's is measurement only,
 # plan.MEASUREMENT_ONLY_SLOTS;
@@ -235,13 +236,13 @@ DRAFT_SLOTS = frozenset(
 # TP8 runs (each bitwise to its TP4 kernel on the same heads / group, not to SGLang's
 # TP8 arm, so a numerics change against SGLang at TP8); no effect at TP4;
 # gate_route: the router's top-k and the routed pair's route
-# record in one cluster launch at 1-8 rows, target and draft (sm103/moe/src/gate_route.cuh;
+# record in one cluster launch at 1-8 rows, target and draft (gfx938/moe/src/gate_route.cuh;
 # bitwise with gate_topk + route); gate_route_quant: that launch also writes the routed
 # input's MXFP8 quant (FlashInfer's linear-layout mxfp8_quantize bit for bit,
-# sm103/moe/src/route_quant.cuh), so the MoE half forks no routed-quant stream and the
+# gfx938/moe/src/route_quant.cuh), so the MoE half forks no routed-quant stream and the
 # top-k launches as the router's programmatic dependent, target and draft (bitwise);
 # gate_route_early: SGLang's tensor-core router GEMM (tiny_gemm_bf16's MMA kernel, on its
-# own schedule) rebuilt in the plugin (sm103/moe/src/router_mma.cu) to release that
+# own schedule) rebuilt in the plugin (gfx938/moe/src/router_mma.cu) to release that
 # launch once its weight loads are issued, not after its cluster reduction, so the
 # top-k's setup runs beside the GEMM; target and draft, bitwise (build checks the logits
 # against tiny_gemm_bf16);
@@ -249,7 +250,7 @@ DRAFT_SLOTS = frozenset(
 # loads, the direct exchange to 4 rows at world 4 and 2 at world 8, the narrow kernel to
 # 8 rows at every world; bitwise);
 # attn_q_norm_gemm: at 1-8 rows the q_lora norm + MXFP8 quant inside wq_b's GEMM in
-# the layers without an indexer, target and draft (sm103/attention/q_norm_gemm.py;
+# the layers without an indexer, target and draft (gfx938/attention/q_norm_gemm.py;
 # bitwise; 0-0.5 us a layer); attn_index_q_first: the plugin indexer's index query
 # (wq_b, RoPE + pack) on the main stream and wq_b on the second, so the index chain does
 # not wait for the SMs wq_b and the attention hold (bitwise); attn_index_weights_bf16:
@@ -260,7 +261,7 @@ DRAFT_SLOTS = frozenset(
 # GEMM2, target and draft, on muLLM's reference-pipeline + prelude build of the same
 # kernel (bitwise); attn_q_cluster: at 1-8 rows the q_lora norm + MXFP8 quant + wq_b in
 # one cluster launch in the target's layers without an indexer
-# (sm103/attention/q_cluster.py, ahead of attn_q_norm_gemm), a numerics change:
+# (gfx938/attention/q_cluster.py, ahead of attn_q_norm_gemm), a numerics change:
 # a different RMS order and the FP8 mma.sync k-block fold in place of FlashInfer's GEMM;
 # attn_wo_a_fp8: the target's fused wo_a streams wo_a as E4M3 with 32x32 UE8M0 scales
 # (half the bytes), recovered from SGLang's BF16 wo_a and widened exactly in shared memory;
@@ -295,7 +296,7 @@ DRAFT_SLOTS = frozenset(
 # hc broadcast and the stage's mHC coefficients run on a side stream joined at the stage's
 # attention post (bitwise: same kernels on the same inputs);
 # wo_b_publish_split: at 1-8 rows wo_b on muLLM's cluster split-K FP8 projection whose
-# epilogue publishes into the hop's mailbox (sm103/attention/wo_b_split.py), on hop A in
+# epilogue publishes into the hop's mailbox (gfx938/attention/wo_b_split.py), on hop A in
 # place of the publishing low-latency GEMM and, with slot draft_hop, on the draft stages
 # in place of the low-latency GEMM + the hop's publish kernel, a numerics change: each
 # k-block's FP8 mma.sync product folded into FP32 with its scales in muLLM's split order;
@@ -314,7 +315,7 @@ DRAFT_SLOTS = frozenset(
 # (without the slot the pair reads the rank's EP window of that storage, bitwise);
 # attn_indexer_logits_q6: with attn_indexer, the full paged index logits of 5-7 rows a
 # request on DeepGEMM's kernel with the request's rows in one Q block, so the index K
-# streams once per step, not once per 4 rows (sm103/attention/paged_logits_q6.py; bitwise);
+# streams once per step, not once per 4 rows (gfx938/attention/paged_logits_q6.py; bitwise);
 # gemm2_reg_pool: with gemm2_pipe, that GEMM2 (target and draft) capped at 96 registers per
 # thread (muLLM's register pool), so a co-running kernel's CTA can land beside it (bitwise:
 # the same code, fewer registers);
@@ -628,7 +629,7 @@ def built_slots(slots: dict, bound: dict, facts: Any) -> dict[str, bool]:
 def attn_qkv_a_built(attention: dict, widths) -> bool:
     """Slot attn_qkv_a serves a width: a layer's chain runs wqkv_a on the low-latency
     GEMM, which takes 1-8 rows."""
-    from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
+    from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
 
     return any(w <= mxfp8_ll.MAX_ROWS for w in widths) and any(
         step.chain is not None and step.chain[0].qkv_a_ll for step in attention.values()
@@ -648,7 +649,7 @@ def build(model, ctx):
         PACKAGES,
         MegakernelDecode,
     )
-    from sgl_nvidia_mega.deepseek_v41.sm103.attention.swapab import CLUSTER_HEADS
+    from sgl_nvidia_mega.deepseek_v41.gfx938.attention.swapab import CLUSTER_HEADS
 
     # benchmark-only switches: refused without simulated acceptance, before any build
     bench.setup()

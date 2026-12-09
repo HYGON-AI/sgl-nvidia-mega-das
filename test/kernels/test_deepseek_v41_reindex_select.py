@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-"""The fused indexer consumer (sm103/attention/reindex_select.py) against SGLang's
+# Modified by Hygon Information Technology Co., Ltd., 2026.
+"""The fused indexer consumer (gfx938/attention/reindex_select.py) against SGLang's
 decode consumer on the same published table: ``sparse_logits`` (DeepGEMM) then
 ``topk_transform_sparse`` (topk_bf16_small), at 1-8 rows on SGLang's own table ops.
 
@@ -19,7 +20,7 @@ import numpy as np
 import pytest
 import torch
 
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import reindex_select as rs
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import reindex_select as rs
 
 TOPK = 512
 TOPK_BLOCKS = 2048  # DeepSeek-V4.1-Flash candidate_topk_blocks

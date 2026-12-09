@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/layers/moe/fused_moe_triton/layer.py (FusedMoE.forward_deferred_finalize).
 """Slot ``route``: a MoE layer's router GEMM and the NVFP4 quantization of its routed
-experts' input in one launch (``sm103/moe/router.py``), then SGLang's trtllm routed
+experts' input in one launch (``gfx938/moe/router.py``), then SGLang's trtllm routed
 experts on that input, with the deferred finalize.
 
 The logits equal the gate's cuBLAS GEMM bit for bit and the quantized input equals the
@@ -17,7 +18,7 @@ activation, after that launch only; the gate/up sums in another order than the F
 linear's GEMM.
 
 Slot ``route_topk`` serves the steps slot ``route`` does not (17 to 896 rows): behind
-SGLang's own router GEMM, one launch (``sm103/moe/router.route_topk_quant``) writes each
+SGLang's own router GEMM, one launch (``gfx938/moe/router.route_topk_quant``) writes each
 token's top-10 experts and renormalized weights as the trtllm-gen routing computes them
 and the NVFP4 input as the runner's quantizer does; the runner then serves the
 materialized routing (FlashInfer's routed MoE), which skips its own top-k kernel. The
@@ -178,8 +179,8 @@ def build(
     for the rows past 7 up to max_rows), and with ``shared`` slot route_shared's launch;
     or why a layer cannot take them."""
     from sgl_nvidia_mega.qwen3_5.moe import mkm
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import mkm as mkm_kernel
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import router
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import mkm as mkm_kernel
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import router
 
     m = model.model
     layers = [m.layers[i].mlp for i in range(m.start_layer, m.end_layer)]
@@ -195,7 +196,7 @@ def build(
     device = torch.cuda.current_device()
     router.build(device, max_rows, shared=shared)
     if shared:
-        from sgl_nvidia_mega.qwen3_5.sm103.moe import shared_act_quant
+        from sgl_nvidia_mega.qwen3_5.gfx938.moe import shared_act_quant
 
         for columns in sorted(
             {int(mlp.shared_expert.gate_up_proj.weight.shape[1]) for mlp in layers}
@@ -234,7 +235,7 @@ def build(
 
 def identity_rows(n: int):
     """Return and register an int32 identity row map for the hop finalize."""
-    from sgl_nvidia_mega.qwen3_5.sm103.hop import register_identity_rows
+    from sgl_nvidia_mega.qwen3_5.gfx938.hop import register_identity_rows
 
     rows = torch.arange(n, dtype=torch.int32, device="cuda")
     register_identity_rows(rows)
@@ -254,7 +255,7 @@ def build_m32(
     """Slots mkm_m32 / mkm_m64 / mkm_m128 / mkm_m256 / mkm_m512 on ``bound`` (route_topk
     built): the 32 / 64 / 128 / 256 / 512-token engines and every MoE layer's weight maps
     (slot mkm's when built), or why they cannot serve."""
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import mkm as mkm_kernel
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import mkm as mkm_kernel
 
     m = model.model
     layers = [m.layers[i].mlp for i in range(m.start_layer, m.end_layer)]
@@ -299,7 +300,7 @@ def unsupported(mlp) -> str:
     from sglang.srt.layers.moe.topk import TopKOutputFormat
     from sglang.srt.models.qwen2_moe import Qwen2MoeSparseMoeBlock
 
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import router
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import router
 
     if not isinstance(mlp, Qwen2MoeSparseMoeBlock):
         return f"{type(mlp).__name__} is not a Qwen2MoeSparseMoeBlock"
@@ -379,7 +380,7 @@ def shared_unsupported(mlp) -> str:
     from sglang.srt.layers.quantization.modelopt_quant import ModelOptFp8LinearMethod
     from sglang.srt.models.qwen2_moe import Qwen2MoeMLP
 
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import router
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import router
 
     expert = mlp.shared_expert
     if not isinstance(expert, Qwen2MoeMLP) or mlp.shared_expert_gate is None:
@@ -433,7 +434,7 @@ def shared_expert_tail(expert, gate_up: torch.Tensor) -> torch.Tensor:
         x, _ = expert.down_proj(silu_and_mul_fp4_quant(expert, gate_up))
         return x
     if _down_takes_static_fp8(expert) and gate_up.dtype == torch.bfloat16:
-        from sgl_nvidia_mega.qwen3_5.sm103.moe.shared_act_quant import (
+        from sgl_nvidia_mega.qwen3_5.gfx938.moe.shared_act_quant import (
             silu_and_mul_static_quant_fp8,
         )
 
@@ -497,7 +498,7 @@ def routed(
     tables. With ``shared`` (at most 8 rows) the
     router launch also computes the shared expert's gate/up: returns (routed, gate_up, the
     event recorded on the current stream right after that launch)."""
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import router
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import router
 
     experts = mlp.experts
     width = tables = None
@@ -576,7 +577,7 @@ def _pre_body(mlp, width, x_fp4, x_sf):
     from sglang.srt.layers.moe.token_dispatcher.standard import StandardCombineInput
 
     from sgl_nvidia_mega.qwen3_5.moe import body
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import router
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import router
 
     experts = mlp.experts
     result = body.run(width, experts, x_fp4, x_sf.view(torch.float8_e4m3fn))
@@ -633,7 +634,7 @@ def routed_topk(mlp, x: torch.Tensor, gemm: bool = False, pre: bool = False):
     from sglang.srt.layers.moe.topk import StandardTopKOutput
 
     from sgl_nvidia_mega.qwen3_5 import plan
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import router
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import router
 
     if ("route_topk", x.shape[0]) not in _ENGAGED:
         _ENGAGED.add(("route_topk", x.shape[0]))
@@ -719,7 +720,7 @@ def routed_m32(mlp, x: torch.Tensor, bound: Bound, gemm: bool = False):
     router GEMM and route_topk's quantized input, or with ``gemm`` (slot route_gemm,
     numeric) on the router front's tiles (logits and quantized input in one launch)."""
     from sgl_nvidia_mega.qwen3_5.moe import mkm
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import router
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import router
 
     if ("mkm_m32", x.shape[0]) not in _ENGAGED:
         _ENGAGED.add(("mkm_m32", x.shape[0]))
@@ -749,7 +750,7 @@ def routed_given(mlp, x: torch.Tensor, bound: Bound, slot: str):
     NVFP4 input, as slot route_topk runs them), then the 64, 128, 256 or 512-token engine on
     that routing in place of the runner (slots mkm_m64, mkm_m128, mkm_m256, mkm_m512)."""
     from sgl_nvidia_mega.qwen3_5.moe import mkm
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import router
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import router
 
     if (slot, x.shape[0]) not in _ENGAGED:
         _ENGAGED.add((slot, x.shape[0]))

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-"""The routed experts of a MoE layer on the GEMM pair (``sm103/moe``), reading SGLang's
+# Modified by Hygon Information Technology Co., Ltd., 2026.
+"""The routed experts of a MoE layer on the GEMM pair (``gfx938/moe``), reading SGLang's
 loaded MXFP4 experts in place, and the router's top-k on the fast gate kernel
 (``gate_topk.cu``) where it reproduces the router bit for bit. Under expert parallelism
 the pair holds the rank's window of experts and drops the slots routed elsewhere, as
@@ -264,7 +265,7 @@ def shared_topk_slots(config) -> int:
 
 def gate_applies(mlp: torch.nn.Module) -> bool:
     """The DSV4.1 router gate_topk.cu reproduces bit for bit."""
-    from sgl_nvidia_mega.deepseek_v41.sm103.moe.routed_expert_gemm import (
+    from sgl_nvidia_mega.deepseek_v41.gfx938.moe.routed_expert_gemm import (
         warp_bias_layout_ok,
     )
 
@@ -396,7 +397,7 @@ def build_layers(
         Mxfp4FlashinferTrtllmMoEMethod,
     )
 
-    from sgl_nvidia_mega.deepseek_v41.sm103.moe.routed_expert_gemm import (
+    from sgl_nvidia_mega.deepseek_v41.gfx938.moe.routed_expert_gemm import (
         SERVED_MAX_ROWS,
         RoutedExpertGemm,
         gemm2_k128_applies,
@@ -472,7 +473,7 @@ def _bind_router(slots: dict) -> str:
     """Slot gate_route_early on each built layer whose router takes it (one early router
     per gate weight); why some did not ("" when all did). Bitwise either way, so the
     ranks need not agree."""
-    from sgl_nvidia_mega.deepseek_v41.sm103.moe.router_mma import (
+    from sgl_nvidia_mega.deepseek_v41.gfx938.moe.router_mma import (
         EarlyRouter,
         gate_route_release,
     )

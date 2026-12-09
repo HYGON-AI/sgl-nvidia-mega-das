@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/models/deepseek_v4.py (MQALayer.forward).
 """The single ops of SGLang's DeepSeek-V4.1 decode attention on CUDA, as the stock
@@ -97,7 +98,7 @@ def index_q_input(attn, q_lora, q_for_wqb):
 
 def qkv_a(attn, x):
     """``MQALayer``'s fused ``wqkv_a(x)``: [rows, q_lora_rank + head_dim]."""
-    from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
+    from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
 
     if isinstance(x, mxfp8_ll.RowTileMxfp8):
         # row-tile scales are not a layout SGLang's wqkv_a reads: never a silent fallback
@@ -246,7 +247,7 @@ def wo_b(attn, o, publish=None):
     from sglang.srt.layers.moe.utils import should_skip_mlp_all_reduce
     from sglang.srt.models import deepseek_v4_mhc as mhc
 
-    from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
+    from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
 
     if publish is not None:
         partial = publish(attn.wo_b, o.flatten(1) if isinstance(o, torch.Tensor) else o)

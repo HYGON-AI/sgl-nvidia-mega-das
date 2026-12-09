@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/models/deepseek_v4_mhc.py and deepseek_v4_boundary.py (the decode stage boundaries).
 """The mHC boundaries of a covered step: SGLang's stock decode boundary, with
@@ -33,7 +34,7 @@ from typing import Optional
 import msgspec
 import torch
 
-from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
+from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
 
 logger = logging.getLogger(__name__)
 
@@ -165,7 +166,7 @@ class Boundaries:
         self._mhc_fusions = mhc_fusions
         self.hop_a = hop_a  # hop_a.HopA, or None
         self.hop_a_reason = hop_a_reason
-        self.two_shot = two_shot  # sm103.two_shot_mhc.TwoShotMHC, or None
+        self.two_shot = two_shot  # gfx938.two_shot_mhc.TwoShotMHC, or None
         self.two_shot_reason = two_shot_reason
         self.hop_b = hop_b and hop_a is not None  # the MoE post on hop A's mailbox
         # slot draft_hop: both posts of the draft's stages on the draft's own mailbox
@@ -561,7 +562,7 @@ class Boundaries:
         """Hop B: the Lamport MoE finalize on ``hop`` (hop A's mailbox, or the
         draft's); the next input as SGLang's post builds it at these widths: MXFP8 for
         an MXFP8 receiver whose norm folds, else the streams only."""
-        from sgl_nvidia_mega.deepseek_v41.sm103.all_reduce_mhc import mxfp8_scale_bytes
+        from sgl_nvidia_mega.deepseek_v41.gfx938.all_reduce_mhc import mxfp8_scale_bytes
 
         self._log_served(
             "hop B MoE post" if hop is self.hop_a else "draft hop MoE post",

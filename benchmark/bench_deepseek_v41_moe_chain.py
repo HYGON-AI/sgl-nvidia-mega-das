@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """The DeepSeek-V4.1 MoE half at batch 1 (6 verify rows) as the plugin chains it, from
 hop A's output to the routed GEMM pair's consumer, with fixed routing, replayed from a
 CUDA graph of 39 halves:
@@ -42,7 +43,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bench_deepseek_v41_routed_moe as routed_bench  # noqa: E402
 
 from sgl_nvidia_mega.common import jit  # noqa: E402
-from sgl_nvidia_mega.deepseek_v41.sm103.moe import (  # noqa: E402
+from sgl_nvidia_mega.deepseek_v41.gfx938.moe import (  # noqa: E402
     routed_expert_gemm as reg,
 )
 
@@ -562,7 +563,7 @@ class Chain:
         router = a.router if not (st and a.router == "sglang") else "replica"
         router = router_override or router
         if router in ("mma", "mma_early"):
-            from sgl_nvidia_mega.deepseek_v41.sm103.moe import router_mma
+            from sgl_nvidia_mega.deepseek_v41.gfx938.moe import router_mma
 
             warps, cluster, _ = router_mma.sglang_schedule(ROUTER_EXPERTS, HIDDEN)
             kernel = router_mma.load_router_mma(
@@ -787,7 +788,7 @@ class _SideChain(routed_bench.SideChain):
     """routed_bench's shared-expert stand-in at a given gate_up N and down K (TP8: 576 / 288 padded to 384)."""
 
     def __init__(self, device, g, n, k):
-        from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
+        from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
 
         self.mxfp8_ll = mxfp8_ll
         self.n, self.k = n, k
@@ -811,7 +812,7 @@ class _SideChain(routed_bench.SideChain):
 
     def __call__(self):
         from sgl_nvidia_mega.deepseek_v41 import sglang_ops
-        from sgl_nvidia_mega.deepseek_v41.sm103.attention.q_norm_quant import (
+        from sgl_nvidia_mega.deepseek_v41.gfx938.attention.q_norm_quant import (
             mxfp8_row_tiles,
         )
 

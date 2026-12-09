@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/layers/attention/deepseek_v4_backend.py (_low_ratio_index_topk, the
 # decode branch) and python/sglang/srt/layers/attention/dsv4/v41_indexer/
@@ -28,14 +29,14 @@ inputs: each row selects SGLang's index-K slots (``CHECK_ENV`` compares the sort
 the top-k's emission order varies run to run).
 
 Slot attn_indexer_fused: a consumer at 1-8 rows runs the sparse logits and the top-k in
-one cluster launch (sm103/attention/reindex_select.py): DeepGEMM's logits bit for bit,
+one cluster launch (gfx938/attention/reindex_select.py): DeepGEMM's logits bit for bit,
 the stock top-k's selection on them (its pick among elements equal to the k-th value
 follows warp arrival; the fused kernel's is the in-order one); ``CHECK_ENV`` then
 checks the logits and that the selection is a top-k of them.
 
 Slot attn_indexer_logits_q6: the full paged logits (candidate source and full top-k layers)
 of 5-7 rows per request on DeepGEMM's kernel with all of a request's rows in one Q block
-(sm103/attention/paged_logits_q6.py), so the index K streams once, not once per 4 rows;
+(gfx938/attention/paged_logits_q6.py), so the index K streams once, not once per 4 rows;
 bitwise (``CHECK_ENV`` also compares its logits with DeepGEMM's)."""
 
 from __future__ import annotations
@@ -46,8 +47,8 @@ from typing import NamedTuple, Optional
 
 import torch
 
-from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import paged_logits_q6, reindex_select
+from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import paged_logits_q6, reindex_select
 
 logger = logging.getLogger(__name__)
 

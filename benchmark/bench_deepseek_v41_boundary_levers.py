@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Microseconds per mHC all-reduce seam (AllReduceMHC: publish + Lamport consumer) at
 batch 1 (6 rows) on 4 GB300, with and without the boundary levers.
 
@@ -29,7 +30,7 @@ import torch.distributed as dist
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "test", "kernels"))
 import test_deepseek_v41_boundary_levers as t  # noqa: E402
 
-from sgl_nvidia_mega.deepseek_v41.sm103.wo_b_publish import (  # noqa: E402
+from sgl_nvidia_mega.deepseek_v41.gfx938.wo_b_publish import (  # noqa: E402
     PublishingMxfp8Linear,
 )
 

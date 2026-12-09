@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0): python/sglang/srt/layers/moe/single_token_draft_moe.py
 # (SingleTokenDraftMoe: its eligibility checks and single-launch forward), on branch
 # nvidia/qwen35-agentx-gb300.
-"""The MTP draft layer's MoE as one launch per token (``sm103/draft/moe.py``): router
+"""The MTP draft layer's MoE as one launch per token (``gfx938/draft/moe.py``): router
 GEMV + softmax top-k, the routed experts and the gated shared expert, from the bf16
 weights SGLang loaded for the draft's ``Qwen2MoeSparseMoeBlock``.
 
@@ -20,7 +21,7 @@ from typing import Optional
 import torch
 
 from sgl_nvidia_mega.qwen3_5.moe.mkm import shared_topk_slots
-from sgl_nvidia_mega.qwen3_5.sm103.draft import moe as kernels
+from sgl_nvidia_mega.qwen3_5.gfx938.draft import moe as kernels
 
 logger = logging.getLogger(__name__)
 

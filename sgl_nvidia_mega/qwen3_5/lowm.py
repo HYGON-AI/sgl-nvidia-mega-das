@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/models/qwen3_5.py (Qwen3_5GatedDeltaNet._forward_input_proj,
 # Qwen3_5AttentionDecoderLayer.forward_prepare_cuda_fused) and python/sglang/srt/models/qwen2_moe.py
 # (Qwen2MoeMLP.forward, Qwen2MoeSparseMoeBlock._gate_shared_output_out_of_place).
 """Slots ``lowm_in``, ``lowm_out`` and ``lowm_se``: a covered verify step's static per-tensor FP8 (W8A8) projections on one
-low-M warp-MMA launch each (``sm103/lowm``), the weights loaded before the programmatic dependency wait.
+low-M warp-MMA launch each (``gfx938/lowm``), the weights loaded before the programmatic dependency wait.
 
 Numeric: the same E4M3 operands as SGLang's static quantize + FlashInfer/cuBLAS FP8 GEMM (BF16 activations are
 quantized in registers with the module's static input scale, the quantize kernel's arithmetic: the same FP8
@@ -93,9 +94,9 @@ SGLANG_MIRRORS = {
 
 # Per (N8, N16, K, rows, E4M3 input): the tactic (k warps, FP8 tiles, BF16 tiles, CTAs a SM, cluster K split)
 # measured fastest on GB300 at TP8 (results/trt-1022/l6/data/micro x1-x4: CUDA-graph chains with and without a
-# non-PDL kernel between launches); other shapes take sm103/lowm.default_tactic
+# non-PDL kernel between launches); other shapes take gfx938/lowm.default_tactic
 def _t(*v):
-    from sgl_nvidia_mega.qwen3_5.sm103.lowm import Tactic
+    from sgl_nvidia_mega.qwen3_5.gfx938.lowm import Tactic
 
     return Tactic(*v)
 
@@ -226,7 +227,7 @@ def build(model, ctx) -> Bound:
 
     from sgl_nvidia_mega.qwen3_5 import plan
     from sgl_nvidia_mega.qwen3_5.runtime import SLOTS
-    from sgl_nvidia_mega.qwen3_5.sm103 import lowm as sm
+    from sgl_nvidia_mega.qwen3_5.gfx938 import lowm as sm
 
     want_in, want_out, want_se = (
         "lowm_in" in SLOTS,
@@ -358,7 +359,7 @@ def build(model, ctx) -> Bound:
 
 
 def _gemm(rows: int, **kwargs):
-    from sgl_nvidia_mega.qwen3_5.sm103 import lowm as sm
+    from sgl_nvidia_mega.qwen3_5.gfx938 import lowm as sm
 
     fp8_in = kwargs.get("x8") is not None and kwargs.get("w8") is not None
     xa = kwargs["x8"] if fp8_in else kwargs["x16"]

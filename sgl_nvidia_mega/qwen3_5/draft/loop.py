@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/speculative/eagle_worker_v2.py (EagleDraftWorker.draft_forward, the
 # topk-1 chain with draft_topk1_postprocess).
@@ -154,7 +155,7 @@ class DraftLoop:
         the split fc where slot draft_xchg runs), then the sharded top-1, which writes
         the token column and advances the positions in one launch; the next step embeds
         that column. Drafts SGLang's split argmax would choose (a NaN as -1e30)."""
-        from sgl_nvidia_mega.qwen3_5.sm103.draft.top1 import NAN_KEY_SPLIT_ARGMAX
+        from sgl_nvidia_mega.qwen3_5.gfx938.draft.top1 import NAN_KEY_SPLIT_ARGMAX
 
         tokens = io.draft_tokens_out
         token, hidden = io.topk_index.view(-1), io.hidden_states

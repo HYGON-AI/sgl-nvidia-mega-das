@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Hop A: wo_b publishes its rows into a Lamport mailbox on every rank, and the
 attention post collects them with the all-reduce + mHC post + FFN norm fused.
 Hop B reuses the mailbox for the MoE post (the Lamport MoE finalize)."""
@@ -88,7 +89,7 @@ def build(
     hop_final_collapse, with ``hop_b``) are AllReduceMHC's, on every mailbox;
     ``wo_b_split`` (slot wo_b_publish_split) repacks every target layer's wo_b for muLLM's
     split-K publishing projection at 1-8 rows."""
-    from sgl_nvidia_mega.deepseek_v41.sm103.runner import Runner, SplitPublisher
+    from sgl_nvidia_mega.deepseek_v41.gfx938.runner import Runner, SplitPublisher
 
     m = model.model
     cfg = model.config

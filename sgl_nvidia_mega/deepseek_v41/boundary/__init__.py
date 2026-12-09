@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """The mHC between sublayers (owner: boundary lane).
 
 ``pre`` turns the residual streams into a sublayer's input (mHC pre: combine +
@@ -57,7 +58,7 @@ def _wo_b_split_default_takes(m, runtime) -> bool:
     shape the kernel takes."""
     import logging
 
-    from sgl_nvidia_mega.deepseek_v41.sm103.attention import wo_b_split
+    from sgl_nvidia_mega.deepseek_v41.gfx938.attention import wo_b_split
 
     if not runtime.default_start():
         return True
@@ -134,7 +135,7 @@ def _build_hc_coeff(model, group) -> None:
 def _build_two_shot(model, ctx, group):
     """(the two-shot hops, "") or (None, why not); a failure on any rank raises
     on every rank."""
-    from sgl_nvidia_mega.deepseek_v41.sm103.two_shot_mhc import MAX_ROWS, TwoShotMHC
+    from sgl_nvidia_mega.deepseek_v41.gfx938.two_shot_mhc import MAX_ROWS, TwoShotMHC
 
     cfg, m = model.config, model.model
     error, hop = "", None

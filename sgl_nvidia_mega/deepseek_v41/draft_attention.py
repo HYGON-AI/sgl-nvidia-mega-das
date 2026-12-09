@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/models/deepseek_v4_dspark.py (DSparkAttention.forward).
 """The DSpark draft stage's attention on the megakernel's kernels (slot "draft_attn").
@@ -23,9 +24,9 @@ from typing import NamedTuple, Optional
 import torch
 
 from sgl_nvidia_mega.deepseek_v41.attention import chain
-from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import core_lean
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import wo_a as wo_a_kernel
+from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import core_lean
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import wo_a as wo_a_kernel
 
 # The SGLang names this module reads (test/unit/test_contract.py pins them)
 SGLANG_READS = {
@@ -174,7 +175,7 @@ class Kernels(NamedTuple):
     # fused wo_a rotating by an identity
     core_lean: bool = False
     # slot wo_b_publish_split (with slot draft_hop): wo_b at 1-8 rows on muLLM's split-K
-    # kernel, publishing into the draft hop's mailbox (sm103.runner.SplitPublisher)
+    # kernel, publishing into the draft hop's mailbox (gfx938.runner.SplitPublisher)
     wo_b_split: Optional[object] = None
 
 
@@ -246,8 +247,8 @@ def build(stages, slots: frozenset[str]) -> dict[int, Kernels]:
 
 def precompile(stages, kernels: dict[int, Kernels], widths) -> None:
     """Compile the slots' kernels that do not depend on the KV pool, before capture."""
-    from sgl_nvidia_mega.deepseek_v41.sm103.attention import q_norm_gemm
-    from sgl_nvidia_mega.deepseek_v41.sm103.attention.q_norm_quant import (
+    from sgl_nvidia_mega.deepseek_v41.gfx938.attention import q_norm_gemm
+    from sgl_nvidia_mega.deepseek_v41.gfx938.attention.q_norm_quant import (
         rmsnorm_mxfp8,
     )
 

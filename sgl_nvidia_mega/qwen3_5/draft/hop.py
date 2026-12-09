@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0): python/sglang/srt/layers/layer_boundary/fusions/q35_draft_hop.py
 # (DraftHopFusion) and python/sglang/srt/models/qwen3_5.py
 # (Qwen3_5AttentionDecoderLayer._draft_o_proj), on branch nvidia/qwen35-agentx-gb300.
@@ -27,7 +28,7 @@ from typing import Optional
 
 import torch
 
-from sgl_nvidia_mega.qwen3_5.sm103.draft import hop as kernels
+from sgl_nvidia_mega.qwen3_5.gfx938.draft import hop as kernels
 
 # The SGLang names this module reads (test/unit/test_contract.py pins them)
 SGLANG_READS = {
@@ -59,7 +60,7 @@ class DraftHop:
         delay_ns: int = 0,
         gemv: bool = True,
     ):
-        self.hop = hop  # the target's sm103.hop.Hop
+        self.hop = hop  # the target's gfx938.hop.Hop
         self.gemv = gemv  # the o_proj GEMV built: o_proj() pushes into ffn_input's hop
         self.early = early
         self.early_head = early and early_head

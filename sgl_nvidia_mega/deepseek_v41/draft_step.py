@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """The DSpark draft's forward on the megakernel's step packages (slot "draft").
 
 ``DraftDecode.forward`` stands in for ``DeepseekV4ForCausalLMDSpark.forward`` on a
@@ -486,7 +487,7 @@ def _wo_b_split(stages, kernels, hop):
     """Slot wo_b_publish_split on the draft: each stage whose wo_a is the fused kernel
     gets the split publisher on the draft hop's mailbox (its wo_b repacked here); raises
     when a stage's wo_b cannot be repacked (a load-time fact alike on every rank)."""
-    from sgl_nvidia_mega.deepseek_v41.sm103.runner import SplitPublisher
+    from sgl_nvidia_mega.deepseek_v41.gfx938.runner import SplitPublisher
 
     split = SplitPublisher(hop.mailbox, "draft hop")
     for stage in stages:

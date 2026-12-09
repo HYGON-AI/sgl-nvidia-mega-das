@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-"""The MTP draft step boundary (``qwen3_5/draft/xchg.py`` on ``qwen3_5/sm103/draft``) on 4
+# Modified by Hygon Information Technology Co., Ltd., 2026.
+"""The MTP draft step boundary (``qwen3_5/draft/xchg.py`` on ``qwen3_5/gfx938/draft``) on 4
 SM100-family GPUs (GB300) with NVLink multicast, against torch on the same inputs:
 
 - the draft head + exchange pick the global argmax of the ranks' shard logits (order keys:
@@ -14,10 +15,10 @@ SM100-family GPUs (GB300) with NVLink multicast, against torch on the same input
   CUDA graph;
 - a whole draft round (five steps, the extend exchange with extend fc) replays from a CUDA
   graph with fresh inputs, equal to its eager run;
-- the sharded top-1 of slot draft_multi (``sm103/draft/top1``) picks, for 1-16 rows, the
+- the sharded top-1 of slot draft_multi (``gfx938/draft/top1``) picks, for 1-16 rows, the
   argmax of the all-gathered logits under both NaN rules (ties to the lowest id, -0.0 as
   +0.0), writes the token column, 1.0 and positions + 1, and replays from a CUDA graph;
-- the embedding exchange of slot draft_embed (``sm103/draft/embed``) gives, for 1-128 rows,
+- the embedding exchange of slot draft_embed (``gfx938/draft/embed``) gives, for 1-128 rows,
   the rows of SGLang's vocabulary-parallel embedding (masked lookup + all-reduce) bit for
   bit, -0.0 entries included, and replays from a CUDA graph.
 
@@ -36,8 +37,10 @@ from sglang.test.kernels.utils import multigpu_pytest_main
 H, EPS, NUM_STEPS, VOCAB = 4096, 1e-6, 6, 1024  # VOCAB rows a rank: a short memo check
 
 pytestmark = pytest.mark.skipif(
-    not (torch.cuda.is_available() and torch.cuda.get_device_capability()[0] == 10),
-    reason="Requires SM100/SM103",
+    # HIP-PORT: the exchange kernels build on a HCU; the tests need a multi-rank launch
+    # and NVLink multicast.
+    not torch.cuda.is_available() or "LOCAL_RANK" not in os.environ,
+    reason="needs a GPU and a multi-rank launch",
 )
 
 
@@ -125,7 +128,7 @@ def test_step_exchange_picks_the_global_argmax(
     ranks, boundary, split_send, monkeypatch
 ):
     """The split-send and serial-send schedules produce the same boundary outputs."""
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import xchg as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import xchg as kernels
 
     monkeypatch.setattr(kernels, "SPLIT_MEMO_SEND", split_send)
     rank, world, group, _ = ranks
@@ -178,7 +181,7 @@ def test_step_exchange_picks_the_global_argmax(
 
 @pytest.mark.parametrize("nan_key", ["split", "torch"])
 def test_extend_exchange_nan_rules(ranks, boundary, nan_key):
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import xchg as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import xchg as kernels
 
     rank, world, group, _ = ranks
     mkd, _ = boundary
@@ -224,7 +227,7 @@ def test_extend_exchange_nan_rules(ranks, boundary, nan_key):
 def test_extend_mkd_head_is_the_scan_path(ranks, boundary):
     """The one-request MKD head, side-stream partial and maxima exchange equal the
     shard GEMV, logits scan and serial partial, eager and under graph replay."""
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import xchg as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import xchg as kernels
 
     rank, world, group, cpu_group = ranks
     mkd, _ = boundary
@@ -281,7 +284,7 @@ def test_extend_mkd_head_is_the_scan_path(ranks, boundary):
 
 def test_exchange_full_row_ids_on_tp2_sized_shards(ranks, boundary):
     """A local winner above 65535 and the tie rule survive the exchange."""
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import xchg as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import xchg as kernels
 
     rank, world, group, _ = ranks
     mkd, _ = boundary
@@ -325,7 +328,7 @@ def test_exchange_full_row_ids_on_tp2_sized_shards(ranks, boundary):
 
 @pytest.mark.parametrize("m", [1, 2, 7])
 def test_split_fc_gathers_and_sums_in_rank_order(ranks, boundary, m):
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import xchg as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import xchg as kernels
 
     rank, world, group, _ = ranks
     mkd, weights = boundary
@@ -354,7 +357,7 @@ def test_split_fc_gathers_and_sums_in_rank_order(ranks, boundary, m):
 
 @pytest.fixture(scope="module")
 def allsum(ranks):
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import xchg as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import xchg as kernels
 
     rank, world, group, cpu_group = ranks
     return kernels.FcAllsum(
@@ -374,7 +377,7 @@ def _fp32_partials(m, rank, seed):
 
 
 def _gather_ordered_sum(mkd, partial, world):
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import xchg as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import xchg as kernels
 
     out = torch.empty(partial.shape, dtype=torch.bfloat16, device="cuda")
     return kernels.ordered_partial_sum(mkd._fc_gather(partial), world, out)
@@ -384,7 +387,7 @@ def _gather_ordered_sum(mkd, partial, world):
 def test_fc_allsum_is_the_gather_and_ordered_sum(ranks, boundary, allsum, m):
     """One launch gives FcGather + ordered_partial_sum's rows bit for bit, -0.0
     sums included, over calls that visit every stage twice."""
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import xchg as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import xchg as kernels
 
     rank, world, group, _ = ranks
     mkd, _ = boundary
@@ -429,7 +432,7 @@ def test_fc_allsum_replays_from_a_cuda_graph(ranks, boundary, allsum):
 @pytest.mark.parametrize("ctas", [8, 24, 0])
 def test_hidden_partial_rows4_is_the_one_row_kernel(ranks, boundary, ctas):
     """The four-row load schedule equals the one-row kernel at every hidden slice."""
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import xchg as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import xchg as kernels
 
     rank, world, _, _ = ranks
     mkd, weights = boundary
@@ -536,7 +539,7 @@ V_TOP1 = 31040  # TP8's LM head shard rows
 
 @pytest.fixture(scope="module")
 def top1x(ranks):
-    from sgl_nvidia_mega.qwen3_5.sm103.draft.top1 import Top1Exchange
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft.top1 import Top1Exchange
 
     rank, world, group, cpu_group = ranks
     return Top1Exchange(
@@ -585,7 +588,7 @@ def _top1_want(logits, group, nan):
 @pytest.mark.parametrize("nan", ["split", "torch"])
 @pytest.mark.parametrize("m", [1, 2, 4, 8, 16, 32, 64, 128])
 def test_sharded_top1_is_the_gathered_argmax(ranks, top1x, m, nan, case):
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import top1
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import top1
 
     rank, world, group, _ = ranks
     key = top1.NAN_KEY_SPLIT_ARGMAX if nan == "split" else top1.NAN_KEY_TORCH_ARGMAX
@@ -616,7 +619,7 @@ def test_sharded_top1_is_the_gathered_argmax(ranks, top1x, m, nan, case):
 
 
 def test_sharded_top1_replays_from_a_cuda_graph(ranks, top1x):
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import top1
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import top1
 
     rank, world, group, cpu_group = ranks
     m = 8
@@ -663,7 +666,7 @@ V_EMBED = 512  # embedding rows a rank holds here
 
 @pytest.fixture(scope="module")
 def embedx(ranks):
-    from sgl_nvidia_mega.qwen3_5.sm103.draft.embed import EmbedExchange
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft.embed import EmbedExchange
 
     rank, world, group, cpu_group = ranks
     full = _randn(world * V_EMBED, H, g=_gen(9100))  # the same table on every rank

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Direct tests of the Qwen3.5 sharded-Gumbel numerical slot."""
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import triton.language as tl
 from sglang.kernels.plugin_kernels.nvidia import spec
 
 from sgl_nvidia_mega.qwen3_5.runtime import hooks
-from sgl_nvidia_mega.qwen3_5.sm103.sharded_gumbel import (
+from sgl_nvidia_mega.qwen3_5.gfx938.sharded_gumbel import (
     build,
     gumbel_shard_keys,
     key_splits,
@@ -146,7 +147,7 @@ def test_build_prewarms_bf16_and_fp32(monkeypatch):
     monkeypatch.setattr(torch, "ones", fake_tensor)
     monkeypatch.setattr(torch, "arange", fake_tensor)
     monkeypatch.setattr(
-        "sgl_nvidia_mega.qwen3_5.sm103.sharded_gumbel._launch",
+        "sgl_nvidia_mega.qwen3_5.gfx938.sharded_gumbel._launch",
         lambda logits, *args, **kwargs: launches.append(logits.dtype),
     )
 

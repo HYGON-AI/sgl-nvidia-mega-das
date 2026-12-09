@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """CPU regression for the actual #4162 CP build layouts; applies to pure v3.
 
 DEP8's actual EagleBinding exposes global TP8, not attention TP1. Before the
@@ -31,7 +32,7 @@ def test_actual_cp_layout_filters_before_target_build(
 
     from sgl_nvidia_mega.qwen3_5 import runtime
     from sgl_nvidia_mega.qwen3_5 import spec as target
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
 
     # Exact current B env, including CP names. No downstream topology import:
     # this file applies without changes to the upstream c9d3 source tree.

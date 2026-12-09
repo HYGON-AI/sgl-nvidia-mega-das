@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/models/qwen3_5.py (Qwen3_5GatedDeltaNet.forward).
 """The GatedDeltaNet mixer of a covered target-verify step, over the layer's loaded
@@ -108,7 +109,7 @@ def build(model, ctx) -> Bound:
     if "gdn_push" in SLOTS:
         import torch
 
-        from sgl_nvidia_mega.qwen3_5.sm103.hop import pack_out_proj
+        from sgl_nvidia_mega.qwen3_5.gfx938.hop import pack_out_proj
 
         for i, gdn in gdns:
             # The hop's out-projection kernel writes BF16.  Keep FP16 layers on
@@ -153,7 +154,7 @@ def build(model, ctx) -> Bound:
     if core:
         import torch
 
-        from sgl_nvidia_mega.qwen3_5.sm103.gdn import core as core_kernel
+        from sgl_nvidia_mega.qwen3_5.gfx938.gdn import core as core_kernel
 
         attn = gdns[0][1].attn
         core_kernel.build(
@@ -255,7 +256,7 @@ def _route_lin(m, gdns) -> tuple[dict, str]:
     from sglang.srt.layers.layer_boundary.fusions.norm import fused_norm_gamma
     from sglang.srt.runtime_context import get_parallel
 
-    from sgl_nvidia_mega.qwen3_5.sm103.hop import RL_WORLD, pack_router_lin
+    from sgl_nvidia_mega.qwen3_5.gfx938.hop import RL_WORLD, pack_router_lin
 
     group = get_parallel().tp_group
     if group.world_size != RL_WORLD:

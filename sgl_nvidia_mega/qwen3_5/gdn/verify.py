@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/models/qwen3_5.py (Qwen3_5GatedDeltaNet.forward),
 # python/sglang/srt/layers/attention/linear/gdn_backend.py (GDNAttnBackend.forward_extend,
@@ -421,9 +422,9 @@ def _conv(attn, mixed_qkv, st, opts) -> torch.Tensor:
 
 def _fused(gdn, qkv, z, a, b, st, opts) -> torch.Tensor:
     """Slot gdn_core: the ReplaySSM verify of the convolved rows ``qkv``, the gated norm
-    and its static FP8 output in one launch (``sm103/gdn/core.py``), then ``out_proj``
+    and its static FP8 output in one launch (``gfx938/gdn/core.py``), then ``out_proj``
     (FlashInfer's BMM, or the hop's push GEMM with ``opts.push``)."""
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn.core import (
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn.core import (
         RELEASE_MAX_ROWS,
         RELEASE_MIN_ROWS,
         core,

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """The attention step over an ``MQALayer``'s weights, SGLang's attention backend
 and its caches: projections, KV / compressor / indexer stores, sparse decode,
 inverse RoPE + ``wo_a``, ``wo_b`` (``step.py``).
@@ -50,7 +51,7 @@ def _q_cluster_default_takes(attn) -> bool:
     """Slot attn_q_cluster on a default start (no slot list) only at attention TP8's
     q_cluster.DEFAULT_MAX_HEADS local heads; listed, at every head count it takes."""
     from sgl_nvidia_mega.deepseek_v41 import runtime
-    from sgl_nvidia_mega.deepseek_v41.sm103.attention import q_cluster
+    from sgl_nvidia_mega.deepseek_v41.gfx938.attention import q_cluster
 
     if not runtime.default_start() or attn.n_local_heads <= q_cluster.DEFAULT_MAX_HEADS:
         return True
@@ -144,7 +145,7 @@ def build(model, ctx, group) -> dict[int, AttentionStep]:
                 wo_a_fp8_on=step_.wo_a_fp8_weight is not None,
             )
             if step_.core_lean:
-                from sgl_nvidia_mega.deepseek_v41.sm103.attention import core_lean
+                from sgl_nvidia_mega.deepseek_v41.gfx938.attention import core_lean
 
                 core_lean.precompile()
             kinds[_chain_kind(attn, step_)] += 1

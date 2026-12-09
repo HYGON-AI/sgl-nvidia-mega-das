@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/layers/attention/trtllm_mha_backend.py (TRTLLMHAAttnBackend.forward_extend,
 # _fused_fp8_qkv_kv_cache, _get_bmm_scales, _reshape_paged_kv_cache), and from SGLang branch
 # nvidia/qwen35-agentx-gb300: the same file's _run_fixed_q_len_decode and _run_skv2
 # (use_split_kv with use_skv2).
 """Slot ``skv2``: the full attention of a covered target-verify step with its core
-through SKV2 (``sm103/attention/skv2.py``), the split-KV attention of SGLang branch
+through SKV2 (``gfx938/attention/skv2.py``), the split-KV attention of SGLang branch
 nvidia/qwen35-agentx-gb300: a CuTe DSL producer over 148 page splits and the Triton
 merge, bit for bit the branch's.
 
@@ -231,7 +232,7 @@ def core(attn, q, st):
 
 def cp_lite():
     """The CP state built collectively by the Qwen3.5 plugin, else None."""
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
 
     return CpLite._instance
 
@@ -239,7 +240,7 @@ def cp_lite():
 def cp_multi(rows: int) -> bool:
     """Whether a multi-request target verify can try the plugin's CP state."""
     from sgl_nvidia_mega.qwen3_5.runtime import SLOTS
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_fused import MAX_BATCH
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_fused import MAX_BATCH
 
     return (
         "skv2_cp" in SLOTS and ROWS < rows <= ROWS * MAX_BATCH and cp_lite() is not None
@@ -315,7 +316,7 @@ def skv2(attn, q, kv, meta):
     attention (``EXTEND``'s route) runs it on the draft's pool too."""
     from sglang.kernels.ops.attention.utils import canonicalize_stride
 
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.skv2 import StockSplitPlan
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.skv2 import StockSplitPlan
 
     i = kv.layer_ids.index(attn.layer_id)
     # the pool's NHD rows as HND pages, as TRT-LLM MHA hands them to its decode kernel

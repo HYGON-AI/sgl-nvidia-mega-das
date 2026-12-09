@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Microbenchmark on one GPU: one layer's attention half as the chain launches it, every
 layer its own weights and KV cache, over a CUDA graph of ``--layers`` layers.
 
@@ -31,9 +32,9 @@ import tempfile
 
 import torch
 
-from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import swapab, wo_a
-from sgl_nvidia_mega.deepseek_v41.sm103.attention.q_norm_quant import rmsnorm_mxfp8
+from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import swapab, wo_a
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention.q_norm_quant import rmsnorm_mxfp8
 
 HIDDEN, Q_LORA, KV_DIM = 5120, 1280, 512
 QKV_N = Q_LORA + KV_DIM  # wqkv_a fused, replicated over the attention ranks

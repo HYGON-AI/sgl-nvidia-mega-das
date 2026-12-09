@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/models/deepseek_v2.py (DeepseekV2MLP.forward, its CUDA clamped path).
 """The shared expert of a MoE layer with its gate_up GEMM on the low-latency MXFP8
-kernel (``sm103/mxfp8_ll``; slot ``shared_ll``), 3.5-5.7 us
+kernel (``gfx938/mxfp8_ll``; slot ``shared_ll``), 3.5-5.7 us
 faster than SGLang's dense MXFP8 GEMM at 6-48 rows. On the alternate stream, as SGLang's
 shared expert: the rows' MXFP8 quant in the kernel's row-tile layout (bitwise the shared
 linear's own quant, scales moved; it triggers the GEMM at once), the GEMM, then SGLang's
@@ -12,7 +13,7 @@ at the layer's fork: one that waits on the routed quant launches after the route
 hold every SM and runs in their tail (measured +84 / +242 us a step at batch 1 / 8).
 
 With slot ``shared_fold`` the GEMM runs on an interleaved copy of gate_up whose
-epilogue writes the clamped SwiGLU (``sm103/swiglu_ll``), bit for bit SGLang's kernel,
+epilogue writes the clamped SwiGLU (``gfx938/swiglu_ll``), bit for bit SGLang's kernel,
 so that launch goes; with ``shared_fold_quant`` it also writes ``down_proj``'s MXFP8
 input as FlashInfer's quant would, so ``down_proj`` skips its own quant."""
 
@@ -22,8 +23,8 @@ import logging
 
 import torch
 
-from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
-from sgl_nvidia_mega.deepseek_v41.sm103.attention.q_norm_quant import mxfp8_row_tiles
+from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention.q_norm_quant import mxfp8_row_tiles
 
 logger = logging.getLogger(__name__)
 
@@ -250,7 +251,7 @@ class SwigluFold:
         early_release: bool = False,
         q_stride_ll: int = 0,
     ):
-        from sgl_nvidia_mega.deepseek_v41.sm103 import swiglu_ll
+        from sgl_nvidia_mega.deepseek_v41.gfx938 import swiglu_ll
 
         self.weight, self.weight_scale = swiglu_ll.interleave_gate_up(
             weight, weight_scale

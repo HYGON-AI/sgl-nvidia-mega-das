@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """What the draft entries share, built once by the first entry factory SGLang calls
 (before it captures the draft graphs, every rank in the same order): the draft layer,
 the attention's buffers, and each requested draft slot's build."""
@@ -67,10 +68,10 @@ class Parts:
         self.moe: Optional[Any] = None  # draft.moe.DraftMoe (slot draft_moe)
         self.hop: Optional[Any] = None  # draft.hop.DraftHop (slot draft_hop)
         self.mkd: Optional[Any] = None  # draft.xchg.MkdBoundary (slot draft_xchg)
-        # sm103.draft.top1.Top1Exchange: the multi-request steps' sharded top-1 (slot
+        # gfx938.draft.top1.Top1Exchange: the multi-request steps' sharded top-1 (slot
         # draft_multi)
         self.top1x: Optional[Any] = None
-        # sm103.draft.embed.EmbedExchange: those steps' embedding rows (slot draft_embed)
+        # gfx938.draft.embed.EmbedExchange: those steps' embedding rows (slot draft_embed)
         self.embedx: Optional[Any] = None
         # (entry, bs) pairs whose capture logged the engagement line
         self.engaged: set = set()
@@ -228,7 +229,7 @@ class Parts:
         return mkd
 
     def _build_top1x(self):
-        from sgl_nvidia_mega.qwen3_5.sm103.draft.top1 import Top1Exchange
+        from sgl_nvidia_mega.qwen3_5.gfx938.draft.top1 import Top1Exchange
 
         lm, b = self.lm, self.binding
         rows = int(lm.lm_head.weight.shape[0])
@@ -273,7 +274,7 @@ class Parts:
             return None
 
     def _build_embedx(self):
-        from sgl_nvidia_mega.qwen3_5.sm103.draft.embed import EmbedExchange
+        from sgl_nvidia_mega.qwen3_5.gfx938.draft.embed import EmbedExchange
 
         b = self.binding
         embed = self.model.embed_tokens
@@ -318,7 +319,7 @@ class Parts:
     def embed(self, token_ids: torch.Tensor) -> torch.Tensor:
         """The embedding rows of ``token_ids``: slot draft_embed's exchange where it is
         built and the rows fit it, else SGLang's vocabulary-parallel embedding."""
-        from sgl_nvidia_mega.qwen3_5.sm103.draft.embed import MAX_ROWS
+        from sgl_nvidia_mega.qwen3_5.gfx938.draft.embed import MAX_ROWS
 
         if self.embedx is not None and token_ids.shape[0] <= MAX_ROWS:
             return self.embedx(token_ids)

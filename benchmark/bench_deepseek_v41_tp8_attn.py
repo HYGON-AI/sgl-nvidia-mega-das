@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Microbenchmark on one GPU: the attention kernels at attention TP4 vs TP8 shapes,
 microseconds per launch from CUDA graph replay of a 40-layer chain.
 
@@ -18,8 +19,8 @@ import statistics
 
 import torch
 
-from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import swapab, wo_a
+from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import swapab, wo_a
 
 PAGE, PAGES = 256, 64
 SWA, EXTRA = 128, 512

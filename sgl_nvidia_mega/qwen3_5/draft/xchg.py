@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0): python/sglang/srt/speculative/mkd_draft_boundary.py
 # (MkdDraftBoundary), draft_vocab_exchange.py (the one-launch boundary's path) and
 # python/sglang/srt/models/qwen3_5_mtp.py (the row-split fc), on branch
@@ -31,7 +32,7 @@ from typing import Callable, Optional
 import torch
 
 from sgl_nvidia_mega.qwen3_5.runtime import SlotUnavailable, slot_failure
-from sgl_nvidia_mega.qwen3_5.sm103.draft import xchg as kernels
+from sgl_nvidia_mega.qwen3_5.gfx938.draft import xchg as kernels
 
 logger = logging.getLogger(__name__)
 # Memo rows built per launch at construction

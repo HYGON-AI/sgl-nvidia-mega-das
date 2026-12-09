@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Microbenchmark: the LM-head shard at the verify / draft rows, microseconds per launch.
 
 Arms, each on this rank's shard [N, K] (TP4 N 32320, TP8 16160; K 5120):
@@ -21,8 +22,8 @@ import statistics
 import torch
 
 from sgl_nvidia_mega.deepseek_v41.sampler.pinned import pinned_mm
-from sgl_nvidia_mega.deepseek_v41.sm103 import lm_head_mxfp8 as lh
-from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
+from sgl_nvidia_mega.deepseek_v41.gfx938 import lm_head_mxfp8 as lh
+from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
 
 
 def _arms(n: int, k: int, rows: int, copies: int, names):

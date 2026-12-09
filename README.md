@@ -90,6 +90,19 @@ Read [AGENTS.md](AGENTS.md): the dev guide (what belongs in this repository and
 how to write it), the contribution guide (the flow with SGLang and the PR) and
 the CI test guide (unit and E2E tests and the comparison protocol).
 
+## Upstream
+
+This tree follows [sgl-project/sgl-nvidia-mega](https://github.com/sgl-project/sgl-nvidia-mega):
+the HCU port is applied to upstream `main` at commit
+`abd82a7a887f4e5ef20cdec14b0b28c3efe95222`, and the `gfx938` packages under
+`sgl_nvidia_mega/qwen3_5` and `sgl_nvidia_mega/deepseek_v41` are copies of this
+repository's `sm103` packages as of commit
+`61d3a961c8d5cd291a217c2690cdd0b3f72ee243` with the port's changes. See
+[docs/hcu-port-provenance.md](docs/hcu-port-provenance.md) for the per-file mapping
+and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the third-party components.
+
+Modified by Hygon Information Technology Co., Ltd.
+
 ## License
 
-Apache License 2.0. See `LICENSE` and `NOTICE`.
+Apache-2.0 (Apache License 2.0). See `LICENSE` and `NOTICE`.

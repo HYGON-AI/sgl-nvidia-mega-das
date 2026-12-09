@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Qwen3.5 (397B-A17B, NVFP4) megakernel: its spec and the setups it serves (``spec``),
 the slot plan (``plan``), the executor of a covered target-verify step and its build
 (``runtime``), the step code per package (``boundary``, ``gdn``, ``attention``, ``moe``,
-``logits``), and the SM103 (GB300) kernels (``sm103``). The MTP draft runs SGLang's own
+``logits``), and the gfx938 (HCU) kernels (``gfx938``). The MTP draft runs SGLang's own
 forward."""
 
 # Qwen3.5-397B-A17B's text_config (the HF config nests it under text_config), which

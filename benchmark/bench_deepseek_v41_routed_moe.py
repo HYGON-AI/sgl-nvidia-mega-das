@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """One DeepSeek-V4.1 routed MoE half at batch 1 (6 verify rows, top-6 of 384 experts):
 route + GEMM1 + GEMM2 on cold weights, optionally beside a shared-expert-sized chain on
 a second stream, replayed from a CUDA graph of 39 halves.
@@ -29,7 +30,7 @@ import statistics
 import torch
 
 from sgl_nvidia_mega.common import jit
-from sgl_nvidia_mega.deepseek_v41.sm103.moe import routed_expert_gemm as reg
+from sgl_nvidia_mega.deepseek_v41.gfx938.moe import routed_expert_gemm as reg
 
 ROWS, TOP_K, EXPERTS, LAYERS = 6, 6, 384, 39  # EXPERTS: the router's
 
@@ -277,7 +278,7 @@ class SideChain:
     """
 
     def __init__(self, device, g):
-        from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
+        from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
 
         self.mxfp8_ll = mxfp8_ll
 
@@ -301,7 +302,7 @@ class SideChain:
         mxfp8_ll.precompile(self.down[0], [ROWS])
 
     def __call__(self):
-        from sgl_nvidia_mega.deepseek_v41.sm103.attention.q_norm_quant import (
+        from sgl_nvidia_mega.deepseek_v41.gfx938.attention.q_norm_quant import (
             mxfp8_row_tiles,
         )
 

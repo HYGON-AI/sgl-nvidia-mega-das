@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """DeepSeek-V4.1-Flash's DSpark draft proposal on SM103 (GB300): the draft LM head and
 the Markov chain of every draft step in one vocab-sharded kernel per rank.
 
@@ -9,7 +10,7 @@ buffers; ``build_steps`` returns the step for each batch size the chain serves, 
 replaces ``compute_base_logits`` + ``draft_markov_block`` there. The step projects the
 draft hidden states through this rank's LM-head shard (FlashInfer's low-M BF16 kernel
 at up to ``LM_HEAD_MAX_ROWS`` rows, SGLang's projection above), then runs the chain
-(``sm103/markov.py``): ranks agree on each step's token inside the kernel, so the
+(``gfx938/markov.py``): ranks agree on each step's token inside the kernel, so the
 proposal needs no per-step TP sync. The draft noise is SGLang's (same Philox key,
 counters and offset), drawn on a side stream while the LM head runs.
 """
@@ -73,7 +74,7 @@ LM_HEAD_BACKEND = "cute-dsl"
 
 def disable_reason(lm, *, gamma: int, world: int, rank: int) -> str:
     """Why the chain cannot serve this draft, or ""; the same on every rank."""
-    from sgl_nvidia_mega.deepseek_v41.sm103 import markov
+    from sgl_nvidia_mega.deepseek_v41.gfx938 import markov
 
     head, lm_head = lm.markov_head, lm.lm_head
     if lm_head is None:
@@ -147,7 +148,7 @@ class DraftLmHead:
         return self.low_m and rows <= LM_HEAD_MAX_ROWS
 
     def streams(self, rows: int) -> bool:
-        from sgl_nvidia_mega.deepseek_v41.sm103 import lm_head_mxfp8
+        from sgl_nvidia_mega.deepseek_v41.gfx938 import lm_head_mxfp8
 
         return self.mxfp8 is not None and rows <= lm_head_mxfp8.MAX_ROWS
 
@@ -160,7 +161,7 @@ class DraftLmHead:
         """Tune the low-M kernel at the row counts the draft runs (compile the MXFP8
         stream's); the same calls on every rank, before any graph is captured."""
         if self.mxfp8 is not None:
-            from sgl_nvidia_mega.deepseek_v41.sm103 import lm_head_mxfp8
+            from sgl_nvidia_mega.deepseek_v41.gfx938 import lm_head_mxfp8
 
             lm_head_mxfp8.precompile(*self.mxfp8.shape, self.lm_head.weight.device)
         if self.pinned:
@@ -179,7 +180,7 @@ class DraftLmHead:
 
     def __call__(self, x: torch.Tensor) -> torch.Tensor:
         if self.streams(x.shape[0]):
-            from sgl_nvidia_mega.deepseek_v41.sm103 import lm_head_mxfp8
+            from sgl_nvidia_mega.deepseek_v41.gfx938 import lm_head_mxfp8
 
             return lm_head_mxfp8.matmul(x.contiguous(), self.mxfp8)
         if not self.takes(x.shape[0]):
@@ -219,7 +220,7 @@ def build_steps(
     when the ranks would serve different sizes (their graphs would wait on each other)."""
     from sglang.srt.runtime_context import get_parallel
 
-    from sgl_nvidia_mega.deepseek_v41.sm103 import markov
+    from sgl_nvidia_mega.deepseek_v41.gfx938 import markov
 
     group = get_parallel().tp_group
     world, rank = group.world_size, group.rank_in_group
@@ -321,7 +322,7 @@ def draft_mxfp8_copy(weight: torch.Tensor, slots):
     if "draft_lm_head_mxfp8" not in slots:
         return None
     from sgl_nvidia_mega.deepseek_v41.logits import mxfp8_copy
-    from sgl_nvidia_mega.deepseek_v41.sm103 import lm_head_mxfp8
+    from sgl_nvidia_mega.deepseek_v41.gfx938 import lm_head_mxfp8
 
     reason = lm_head_mxfp8.unsupported_reason(weight)
     copy = None if reason else mxfp8_copy(weight)

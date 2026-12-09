@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/layers/layer_boundary/stage.py, prepare.py, residual/batch.py and
 # fusions/cutedsl.py (the stage boundary's CuTe DSL fusion points).
-"""Slot hop: the decode hop (``sm103/hop``) in place of FlashInfer's MNNVL CuTe DSL
+"""Slot hop: the decode hop (``gfx938/hop``) in place of FlashInfer's MNNVL CuTe DSL
 kernels at the three points of a covered step where SGLang's stage boundary runs them:
 
 - ``layer_input``: the previous MoE's finalize + all-reduce + residual add + input norm;
@@ -147,7 +148,7 @@ _ACTIVE: Optional[object] = None
 class Bound(msgspec.Struct, frozen=True):
     """The boundary package's build result (``st.bound["boundary"]``)."""
 
-    hop: Optional[object] = None  # sm103.hop.Hop for every covered width, or None
+    hop: Optional[object] = None  # gfx938.hop.Hop for every covered width, or None
     mid: bool = False  # its one-shot mailbox serves past 15 rows (slot hop_mid)
     reason: str = ""  # why there is no hop
 
@@ -162,7 +163,7 @@ def build(model, ctx) -> Bound:
     from sglang.srt.runtime_context import get_parallel
 
     from sgl_nvidia_mega.qwen3_5 import plan, runtime
-    from sgl_nvidia_mega.qwen3_5.sm103.hop import Hop
+    from sgl_nvidia_mega.qwen3_5.gfx938.hop import Hop
 
     if "hop" not in runtime.SLOTS:
         return Bound(reason="slot off")
@@ -199,7 +200,7 @@ def build(model, ctx) -> Bound:
 
 
 def active() -> Optional[object]:
-    """The target's built hop (sm103.hop.Hop), or None: the MTP draft's hops share its
+    """The target's built hop (gfx938.hop.Hop), or None: the MTP draft's hops share its
     mailbox and stage order (built before the draft, which loads after the target)."""
     return _ACTIVE
 
@@ -207,7 +208,7 @@ def active() -> Optional[object]:
 def refusals(m, world: int) -> list[str]:
     """Why the hop cannot stand in for the CuTe DSL kernels of ``m``
     (Qwen3_5ForCausalLM) at TP ``world``; [] when it can."""
-    from sgl_nvidia_mega.qwen3_5.sm103 import hop as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938 import hop as kernels
 
     service = m.flashinfer_mnnvl_cutedsl_fusion
     if service is None:

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """The Qwen3.5 megakernel's step packages on CPU, against SGLang's own forward on
 stubbed modules (the same ops in the same order, on the same streams, with the same
 arguments): the decoder layers, the GatedDeltaNet, the attention, the MoE, the layer
@@ -298,7 +299,7 @@ def test_ordinary_shared_act_quant_builds_only_for_eligible_tep8(
 ):
     from sglang.srt import runtime_context
 
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import shared_act_quant
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import shared_act_quant
 
     monkeypatch.setattr(
         runtime_context,
@@ -355,7 +356,7 @@ def test_ordinary_shared_act_quant_preserves_the_gate_and_streams(
 def _router_front(log, mlp):
     """The block's experts as the route slot reads them (the dispatcher, the runner
     core, the input scale), and its router front's outputs."""
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import router
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import router
 
     class _Dispatched:
         def _replace(self, **kwargs):
@@ -458,7 +459,7 @@ def test_the_route_shared_slot_starts_the_shared_expert_after_the_router_launch(
     also computes the shared gate/up; the alternate stream waits for that launch only (an
     event recorded right after it), then runs the activation, down_proj and the gate,
     while the routed experts run on the main stream."""
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import router
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import router
 
     x = torch.zeros(7, 4)
     log = _log(x=x)
@@ -539,7 +540,7 @@ def test_the_route_shared_slot_starts_the_shared_expert_after_the_router_launch(
 
 
 def test_the_router_fronts_shared_stage_fits_shared_memory():
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import router
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import router
 
     # GemvSmem<max_m, true>::kBytes: + 8 and max_m e4m3 rows of 4112 B, 2 KiB of
     # partials and a third mbarrier
@@ -652,7 +653,7 @@ def test_route_shared_owns_the_static_fp8_down_projection_policy():
 
 def test_route_shared_normalizes_modelopts_scalar_down_scale(monkeypatch):
     from sgl_nvidia_mega.qwen3_5.moe import route
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import shared_act_quant
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import shared_act_quant
 
     scale = torch.ones((), dtype=torch.float32)
     seen = []
@@ -784,7 +785,7 @@ def test_route_shared_rejects_invalid_down_scale(scale):
     ids=["not-cuda", "wrong-dtype", "wrong-rank", "non-contiguous", "empty", "odd"],
 )
 def test_route_shared_act_quant_rejects_invalid_input_metadata(x):
-    from sgl_nvidia_mega.qwen3_5.sm103.moe.shared_act_quant import (
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe.shared_act_quant import (
         silu_and_mul_static_quant_fp8,
     )
 
@@ -804,7 +805,7 @@ def test_route_shared_act_quant_rejects_invalid_input_metadata(x):
     ids=["not-cuda", "wrong-dtype", "wrong-shape", "non-contiguous", "device"],
 )
 def test_route_shared_act_quant_rejects_invalid_scale_metadata(scale):
-    from sgl_nvidia_mega.qwen3_5.sm103.moe.shared_act_quant import (
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe.shared_act_quant import (
         silu_and_mul_static_quant_fp8,
     )
 
@@ -817,7 +818,7 @@ def test_route_shared_act_quant_rejects_invalid_scale_metadata(scale):
 
 def test_route_shared_prebuilds_the_plugin_owned_act_quant(monkeypatch):
     from sgl_nvidia_mega.qwen3_5.moe import route
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import router, shared_act_quant
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import router, shared_act_quant
 
     layers = [
         SimpleNamespace(
@@ -861,7 +862,7 @@ def test_route_shared_prebuilds_the_plugin_owned_act_quant(monkeypatch):
 def test_the_mkm_slot_runs_the_routed_experts_on_the_router_fronts_outputs(capture):
     """Slot mkm: the router front, then one fused launch whose rows and weights reach
     the deferred finalize in expert order; every other op is the stock one."""
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import mkm as kernel
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import mkm as kernel
 
     runs = []
     for slots in (plan.Slots(), plan.Slots(route=True, mkm=True)):
@@ -1086,7 +1087,7 @@ def test_optional_gdn_front_falls_back_without_disabling_verify(
     monkeypatch, tokens, reason
 ):
     from sgl_nvidia_mega.qwen3_5.gdn import front, verify
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import core
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import core
 
     slots = {
         "gdn_verify",
@@ -1110,7 +1111,7 @@ def test_optional_gdn_front_falls_back_without_disabling_verify(
 @pytest.mark.parametrize("bad_slot", ["gdn_push", "route_lin"])
 def test_optional_gdn_push_or_route_lin_falls_back_independently(monkeypatch, bad_slot):
     from sgl_nvidia_mega.qwen3_5.gdn import verify
-    from sgl_nvidia_mega.qwen3_5.sm103 import hop
+    from sgl_nvidia_mega.qwen3_5.gfx938 import hop
 
     slots = {"gdn_verify", "gdn_pdl", "gdn_push", "route_lin"}
     monkeypatch.setattr(runtime, "SLOTS", frozenset(slots))
@@ -1744,7 +1745,7 @@ def test_the_gdn_front_slot_runs_the_front_the_verify_the_norm_and_out_proj(push
     import msgspec
 
     from sgl_nvidia_mega.qwen3_5.gdn import front, front_norm, replayssm, verify
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import front as kernel
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import front as kernel
 
     log = _log()
     gdn, st = _gdn_front_setup(log)
@@ -1878,8 +1879,8 @@ def test_the_gdn_front_leaves_out_its_l2_prefetch_ahead_of_a_pinned_or_early_cor
     import msgspec
 
     from sgl_nvidia_mega.qwen3_5.gdn import front, verify
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import core as core_kernel
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import front as kernel
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import core as core_kernel
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import front as kernel
 
     gdn, st = _gdn_front_setup(_log())
     seen = {}
@@ -1898,7 +1899,7 @@ def test_the_gdn_front_leaves_out_its_l2_prefetch_ahead_of_a_pinned_or_early_cor
 
 
 def test_the_gdn_core_caps_registers_for_the_three_cta_wave():
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import core
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import core
 
     with patch.object(core, "_sms", return_value=148):
         for batch in range(1, 129):
@@ -1963,8 +1964,8 @@ def test_the_trt_gdn_front_runs_ahead_of_slot_gdn_core(trt, hop_fp8, rows, core)
 
     from sgl_nvidia_mega.qwen3_5 import lowm as lowm_mod
     from sgl_nvidia_mega.qwen3_5.gdn import front, verify
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import front as kernel
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import trt_front
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import front as kernel
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import trt_front
 
     log = _log()
     gdn, st = _gdn_front_setup(log)
@@ -2029,7 +2030,7 @@ def test_the_trt_gdn_front_prepares_on_the_first_gdn_layers_pools():
     from sglang.srt.models.qwen3_5 import Qwen3_5LinearDecoderLayer
 
     from sgl_nvidia_mega.qwen3_5.gdn import front
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import trt_front
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import trt_front
 
     log = _log()
     gdn, st = _gdn_front_setup(log)
@@ -2055,8 +2056,8 @@ def test_the_trt_gdn_front_prepares_on_the_first_gdn_layers_pools():
 
 def test_the_trt_gdn_front_stops_at_the_request_window_capacity(monkeypatch):
     """A small max-running-requests pool does not prepare impossible widths."""
-    from sgl_nvidia_mega.qwen3_5.sm103 import trt_lowm
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import trt_front
+    from sgl_nvidia_mega.qwen3_5.gfx938 import trt_lowm
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import trt_front
 
     compiled = []
     monkeypatch.setattr(trt_front, "_SPECS", {})
@@ -2096,8 +2097,8 @@ def test_trt_lowm_takes_trts_gdn_tactics_and_refuses_an_unprepared_launch(
     (mixed8 on E4M3 rows, mixed on BF16 rows: k_warps, n_tiles, ksplit, swap_ab, min_blocks;
     the BF16 segment one tile a CTA), PDL with the early trigger; ``trt_lowm`` refuses to compile
     inside a capture and to launch what was not prepared."""
-    from sgl_nvidia_mega.qwen3_5.sm103 import trt_lowm
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import trt_front
+    from sgl_nvidia_mega.qwen3_5.gfx938 import trt_lowm
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import trt_front
 
     conv_w = torch.zeros(d, 4, dtype=torch.bfloat16)
     pool_requests = max(3, requests)
@@ -2247,7 +2248,7 @@ def test_the_gdn_front_slot_names_the_pools_it_cannot_serve():
 
 
 def test_in_proj_qkvz_packs_into_the_fronts_fragments():
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import front
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import front
 
     w = torch.arange(2560 * 4096, dtype=torch.int64).remainder(251).to(torch.uint8)
     packed = front.pack(w.view(2560, 4096).view(torch.float8_e4m3fn))
@@ -2266,7 +2267,7 @@ def test_in_proj_qkvz_packs_into_the_fronts_fragments():
 def test_the_fronts_launch_arguments_have_the_kernels_layout():
     import ctypes
 
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import front
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import front
 
     # gdn_pdl_front_ba_mkm_detail::Params and gdn_ba::Params on a 64-bit target
     assert ctypes.sizeof(front.Prefetch) == 32
@@ -2279,7 +2280,7 @@ def test_the_fronts_launch_arguments_have_the_kernels_layout():
 
 
 def test_the_fronts_l2_prefetch_takes_contiguous_slots_only():
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import front
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import front
 
     t = torch.zeros(3, 8, 16, 128, dtype=torch.bfloat16)
     region = front._prefetch(t, 1)
@@ -2422,7 +2423,7 @@ def _skv2_kernels(log, label=None, capture=True):
         patch.dict(
             sys.modules,
             {
-                "sgl_nvidia_mega.qwen3_5.sm103.attention.skv2": SimpleNamespace(
+                "sgl_nvidia_mega.qwen3_5.gfx938.attention.skv2": SimpleNamespace(
                     StockSplitPlan=_Plan
                 )
             },
@@ -2926,7 +2927,7 @@ def _mka_layer(log, attn, **kw):
 @pytest.mark.parametrize("skv2", [False, True])
 def test_the_mka_slot_runs_the_prologue_the_attention_and_the_epilogue(skv2):
     from sgl_nvidia_mega.qwen3_5.attention import mka, split_kv
-    from sgl_nvidia_mega.qwen3_5.sm103.attention import mka as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention import mka as kernels
 
     log = _log()
     attn, st = _skv2_setup(log, k_scale=torch.full((1,), 0.75))
@@ -3029,9 +3030,9 @@ def test_the_mka_wide_path_offers_gate_quantization_to_cp_lite(
 
     from sgl_nvidia_mega.qwen3_5 import lowm, runtime
     from sgl_nvidia_mega.qwen3_5.attention import mka, split_kv
-    from sgl_nvidia_mega.qwen3_5.sm103.attention import gate_quant as gate_module
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import front
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention import gate_quant as gate_module
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import front
 
     log = _log()
     attn, st = _skv2_setup(log, batch_size=rows // 7, rows=rows)
@@ -3123,7 +3124,7 @@ def test_the_mka_wide_path_offers_gate_quantization_to_cp_lite(
 def test_the_mka_push_slot_pushes_where_the_moe_input_only_consumes(consumes):
     from sgl_nvidia_mega.qwen3_5.attention import mka
     from sgl_nvidia_mega.qwen3_5.boundary import hop as boundary_hop
-    from sgl_nvidia_mega.qwen3_5.sm103.attention import mka as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention import mka as kernels
 
     log = _log()
     attn, st = _skv2_setup(log, k_scale=torch.full((1,), 0.75))
@@ -3577,7 +3578,7 @@ def _same_calls(a, b):
 
 
 def test_out_proj_packs_into_the_push_gemms_fragments():
-    from sgl_nvidia_mega.qwen3_5.sm103 import hop
+    from sgl_nvidia_mega.qwen3_5.gfx938 import hop
 
     w = torch.arange(4096 * 1024, dtype=torch.int64).remainder(251).to(torch.uint8)
     packed = hop.pack_out_proj(w.view(4096, 1024).view(torch.float8_e4m3fn))
@@ -3592,10 +3593,10 @@ def test_out_proj_packs_into_the_push_gemms_fragments():
 
 
 def _pushing_hop(log):
-    """sm103's Hop without its mailbox: the launches it would issue, logged."""
-    from sgl_nvidia_mega.qwen3_5.sm103 import hop as sm103_hop
+    """gfx938's Hop without its mailbox: the launches it would issue, logged."""
+    from sgl_nvidia_mega.qwen3_5.gfx938 import hop as gfx938_hop
 
-    hop = object.__new__(sm103_hop.Hop)
+    hop = object.__new__(gfx938_hop.Hop)
     hop.max_m, hop._pushed, hop._pushed_rl = 8, None, False
     hop._args = lambda m, residual, gamma, scale: (SimpleNamespace(m=m), ("out",))
     hop._launch = lambda name, args, ctas, cluster=None: log.append(name)

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/models/qwen2_moe.py (Qwen2MoeSparseMoeBlock.forward and its dual-stream path).
 """The sparse MoE of a covered step, over SGLang's loaded ``Qwen2MoeSparseMoeBlock``.
@@ -111,7 +112,7 @@ def build(model, ctx) -> route.Bound:
         reason = route.topk_unsupported(model)
         if reason:
             return msgspec.structs.replace(bound, reason=f"route_topk: {reason}")
-        from sgl_nvidia_mega.qwen3_5.sm103.moe import router
+        from sgl_nvidia_mega.qwen3_5.gfx938.moe import router
 
         router.build_topk(torch.cuda.current_device())
         bound = msgspec.structs.replace(bound, topk=True)
@@ -172,7 +173,7 @@ def _build_shared_act_quant(model, bound):
     p = get_parallel()
     if (p.tp_size, p.attn_dp_size) != (8, 1) or p.moe_ep_size <= 1:
         return bound
-    from sgl_nvidia_mega.qwen3_5.sm103.moe import shared_act_quant
+    from sgl_nvidia_mega.qwen3_5.gfx938.moe import shared_act_quant
 
     m = model.model
     layers = [m.layers[i].mlp for i in range(m.start_layer, m.end_layer)]

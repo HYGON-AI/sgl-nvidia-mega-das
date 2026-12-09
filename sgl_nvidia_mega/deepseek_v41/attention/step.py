@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/models/deepseek_v4.py (MQALayer.forward).
 """The attention of a covered decode step: ``MQALayer.forward(defer_all_reduce=True)``
@@ -16,7 +17,7 @@ from typing import Any
 import torch
 
 from sgl_nvidia_mega.deepseek_v41.attention import chain, ops, prepare
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import core_lean as core_lean_kernel
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import core_lean as core_lean_kernel
 
 # The SGLang names this package reads, by file under the sglang package (``f(p)``: a
 # parameter); test/unit/test_contract.py pins them.
@@ -400,6 +401,6 @@ class AttentionStep:
 def _publish_row_tiles(rows: int, publish) -> bool:
     """Whether wo_a writes row-tile scales: hop A's publishing wo_b reads them past 8
     rows (SGLang's wo_b, its fallback, cannot: ``ops.wo_b`` refuses them)."""
-    from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
+    from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
 
     return publish is not None and rows > mxfp8_ll.MAX_ROWS

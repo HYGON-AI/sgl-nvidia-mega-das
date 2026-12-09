@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from python/sglang/srt/models/qwen3_5.py (Qwen3_5GatedDeltaNet._try_fused_verify)
 # of SGLang branch nvidia/qwen35-agentx-gb300 and SGLang's
 # python/sglang/srt/layers/attention/linear/gdn_backend.py (GDNAttnBackend.forward_extend).
 """Slot ``gdn_front`` (numeric): slot gdn_verify's step for one request of 7 rows with
 the fused GDN front of SGLang branch nvidia/qwen35-agentx-gb300:
 
-1. ``sm103/gdn/front.py`` in one launch: the static-FP8 ``in_proj_qkvz`` projection of
+1. ``gfx938/gdn/front.py`` in one launch: the static-FP8 ``in_proj_qkvz`` projection of
    the BF16 rows, the conv update of its q / k / v channels, the BF16 ``in_proj_ba``
    projection, and an L2 prefetch of the verify's checkpoint and history ring;
 2. the ReplaySSM verify on the conv output, launched dependent on the front and waiting
@@ -180,7 +181,7 @@ def pool_reasons(pools) -> list[str]:
 def build(model, gdns) -> dict:
     """Each GDN layer's in_proj_qkvz packed for the front, by layer id; compiles the
     front."""
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import front
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import front
 
     front.build(torch.cuda.current_device())
     # the method keeps the weight as the [K, N] transpose of a row-major [N, K]
@@ -194,7 +195,7 @@ def prepare(lm, pools, trt: bool = False) -> None:
     before graph capture. Every GDN layer has the same layouts."""
     from sglang.srt.models.qwen3_5 import Qwen3_5LinearDecoderLayer
 
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import trt_front
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import trt_front
 
     if not trt:
         return
@@ -222,8 +223,8 @@ def step(gdn, x: torch.Tensor, st, opts) -> torch.Tensor:
     from sgl_nvidia_mega.qwen3_5.gdn import replayssm
     from sgl_nvidia_mega.qwen3_5.gdn.front_norm import norm
     from sgl_nvidia_mega.qwen3_5.gdn.verify import _out_proj
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import core as core_kernel
-    from sgl_nvidia_mega.qwen3_5.sm103.gdn import front, trt_front
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import core as core_kernel
+    from sgl_nvidia_mega.qwen3_5.gfx938.gdn import front, trt_front
 
     rows = x.shape[0]
     requests = rows // ROWS

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Qwen3.5 providers for SGLang's generic speculative-runtime hooks.
 
 The runtime owns the verifier, its fallback and every cross-rank exchange.  This
@@ -22,7 +23,7 @@ from sglang.kernels.plugin_kernels.nvidia.spec import (
     SpeculativeRuntimeHooks,
 )
 
-from sgl_nvidia_mega.qwen3_5.sm103 import sharded_gumbel
+from sgl_nvidia_mega.qwen3_5.gfx938 import sharded_gumbel
 
 logger = logging.getLogger(__name__)
 

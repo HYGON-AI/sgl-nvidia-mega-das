@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Copyright (c) 2026 Hygon Information Technology Co., Ltd.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """The megakernel runtime: the executor of a covered target-verify step (``executor``),
 its per-step state (``state``), the embedding (``embedding``), the test-only parity
 check (``parity``), and ``build``, which SGLang runs through the spec once the model is
@@ -110,13 +112,49 @@ EP_STOCK_SLOTS = frozenset(
 )
 
 
+# HIP-PORT: a HCU's 64 KB of shared memory a workgroup cannot hold these slots' staging
+# (the kernels are written for SM100's ~227 KB), and route_big's routing tables need the
+# thread-block clusters a HCU does not have. Their steps are handed back to SGLang.
+HIP_UNSERVED_SLOTS = frozenset(
+    {
+        "mkm",
+        "mkm_wide",
+        "mkm_m32",
+        "mkm_m64",
+        "mkm_m128",
+        "mkm_m256",
+        "mkm_m512",
+        "route",
+        "route_gemm",
+        "route_shared",
+    }
+)
+
+
+def _hip_unserved_slots() -> frozenset:
+    """The shipped slots this device's HIP runtime cannot serve (empty on NVIDIA)."""
+    import torch
+
+    return HIP_UNSERVED_SLOTS if torch.version.hip is not None else frozenset()
+
+
 def _requested_slots() -> frozenset:
     """``SLOTS_ENV`` (comma-separated; "" runs the stock step), else every shipped
     slot."""
     raw = os.environ.get(SLOTS_ENV)
     if raw is None:
-        return frozenset(SHIPPED_SLOTS)
-    return frozenset(name.strip() for name in raw.split(",")) - {""}
+        requested = frozenset(SHIPPED_SLOTS)
+    else:
+        requested = frozenset(name.strip() for name in raw.split(",")) - {""}
+    unserved = requested & _hip_unserved_slots()
+    if unserved:
+        logger.warning(
+            "NVIDIA megakernel: this HCU does not serve %s yet (shared memory, "
+            "clusters); their steps run stock",
+            sorted(unserved),
+        )
+        requested = requested - unserved
+    return requested
 
 
 SLOTS = _requested_slots()
@@ -236,7 +274,7 @@ def build_cp_lite(binding) -> None:
 
     import torch
 
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
 
     cp = CpLite.maybe_create(binding, torch.device("cuda", torch.cuda.current_device()))
     if cp is None:

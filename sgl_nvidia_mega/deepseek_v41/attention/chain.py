@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """The attention chain at 1-48 rows: the stock step with the megakernel's kernels in
 place of single ops, each launched as a programmatic dependent (PDL) of the last.
 
@@ -20,12 +21,12 @@ import torch
 
 from sgl_nvidia_mega.deepseek_v41 import plan as slot_plan
 from sgl_nvidia_mega.deepseek_v41.attention import ops
-from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import core_lean as core_lean_kernel
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import q_cluster as q_cluster_kernel
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import q_norm_gemm, swapab
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import wo_a as wo_a_kernel
-from sgl_nvidia_mega.deepseek_v41.sm103.attention.q_norm_quant import rmsnorm_mxfp8
+from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import core_lean as core_lean_kernel
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import q_cluster as q_cluster_kernel
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import q_norm_gemm, swapab
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import wo_a as wo_a_kernel
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention.q_norm_quant import rmsnorm_mxfp8
 
 logger = logging.getLogger(__name__)
 
@@ -226,7 +227,7 @@ def core_lean_caches(attn, view, rows: int, model: str = "target"):
 
 
 def lean_decode(attn, caches, q, positions, freqs, *, early=False, model="target"):
-    """Slot attn_core_lean: the one-launch core (``sm103/attention/core_lean``) on the
+    """Slot attn_core_lean: the one-launch core (``gfx938/attention/core_lean``) on the
     unroped 8-head ``q``; its output is inverse-roped (wo_a takes ``identity_rope``)."""
     rows = q.shape[0]
     if torch.cuda.is_current_stream_capturing():
@@ -296,7 +297,7 @@ class Mxfp8Rows(NamedTuple):
 
 class DeferredNorm(NamedTuple):
     """Slots attn_q_norm_gemm / attn_q_cluster: q_lora not yet normed, for wq_b to norm
-    and quantize in its own launch (``sm103/attention/q_norm_gemm`` or ``q_cluster``,
+    and quantize in its own launch (``gfx938/attention/q_norm_gemm`` or ``q_cluster``,
     ``ChainOps.compute_q_b``)."""
 
     q_lora: torch.Tensor

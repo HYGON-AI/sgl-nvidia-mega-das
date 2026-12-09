@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """The DeepSeek-V4.1 megakernel's spec: the setups it serves and its build.
 
 SGLang checks the requirements at argument resolution and the model at load
@@ -89,7 +90,7 @@ FLASHINFER_LL_GEMM_SHA256 = frozenset(
 )
 
 # Test-only switches that run the covered step eagerly: the composition check
-# (runtime/parity.py) and the injected hop fault (sm103/runner.py)
+# (runtime/parity.py) and the injected hop fault (gfx938/runner.py)
 EAGER_TEST_SWITCHES = (
     "SGLANG_NVIDIA_MEGAKERNEL_PARITY",
     "SGLANG_NVIDIA_MEGAKERNEL_FAULT_INJECT",

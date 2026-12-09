@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Slot shared_ll's chain against shared_fold / shared_fold_quant on one GB300, at the
 DSV4.1-Flash TP4 shapes (``--inter 288``: TP8's shared expert), from CUDA graphs of
 ``--layers`` MoE halves with their own weights (the routed experts share one layer's
@@ -50,7 +51,7 @@ def _routed_layer(seed: int):
         get_w2_permute_indices_with_cache,
     )
 
-    from sgl_nvidia_mega.deepseek_v41.sm103.moe import routed_expert_gemm as reg
+    from sgl_nvidia_mega.deepseek_v41.gfx938.moe import routed_expert_gemm as reg
 
     g = torch.Generator().manual_seed(seed)
     e, h, p, s = EXPERTS, reg.HIDDEN, reg.PADDED, reg.SLICE
@@ -91,7 +92,7 @@ class Shared:
 
     def __init__(self, seed: int, rows: int, inter: int):
         from sgl_nvidia_mega.deepseek_v41.moe.shared_ll import SwigluFold
-        from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
+        from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
 
         g = torch.Generator(device="cuda").manual_seed(seed)
         self.inter = inter
@@ -126,8 +127,8 @@ class Shared:
 
     def __call__(self, x, arm: str):
         from sgl_nvidia_mega.deepseek_v41 import sglang_ops
-        from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
-        from sgl_nvidia_mega.deepseek_v41.sm103.attention.q_norm_quant import (
+        from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
+        from sgl_nvidia_mega.deepseek_v41.gfx938.attention.q_norm_quant import (
             mxfp8_row_tiles,
         )
 
@@ -250,7 +251,7 @@ def _gate_topk(logits, bias, weights, ids):
     """The fast gate top-k (slot gate) as moe/step.py launches it."""
     import ctypes
 
-    from sgl_nvidia_mega.deepseek_v41.sm103.moe import routed_expert_gemm as reg
+    from sgl_nvidia_mega.deepseek_v41.gfx938.moe import routed_expert_gemm as reg
 
     reg._launch(
         reg.load_gate_topk(logits.device.index),

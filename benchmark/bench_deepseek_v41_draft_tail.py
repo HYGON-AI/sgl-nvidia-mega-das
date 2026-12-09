@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Microbenchmark: the draft proposal's tail at --rows requests (default one), the low-M LM
 head on this rank's shard followed by the sharded Markov chain, with slot markov_lowlat
 off and on.
@@ -25,7 +26,7 @@ import torch
 import torch.distributed as dist
 
 from sgl_nvidia_mega.deepseek_v41 import sampler
-from sgl_nvidia_mega.deepseek_v41.sm103.markov import ShardedMarkov
+from sgl_nvidia_mega.deepseek_v41.gfx938.markov import ShardedMarkov
 
 VOCAB = 129_280
 HIDDEN = 5120

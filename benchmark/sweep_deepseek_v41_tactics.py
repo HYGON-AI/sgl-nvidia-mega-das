@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Tactic sweep on one GPU, microseconds per launch from CUDA graph replay, for the fixed
-tactic tables: the low-latency MXFP8 GEMM (sm103/mxfp8_ll.py, ``--gemm N,K``) and the
+tactic tables: the low-latency MXFP8 GEMM (gfx938/mxfp8_ll.py, ``--gemm N,K``) and the
 low-M BF16 LM head (sampler/pinned.py, ``--lm-head N``).
 
 The GEMM runs as a layer chain does: ``--layers`` weight copies, one launch each, so the
@@ -18,7 +19,7 @@ import statistics
 
 import torch
 
-from sgl_nvidia_mega.deepseek_v41.sm103 import mxfp8_ll
+from sgl_nvidia_mega.deepseek_v41.gfx938 import mxfp8_ll
 
 
 def _graph_us(fn, launches: int, replays: int) -> float:

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """The MTP draft's compatible NVFP4 experts on the target MoE engines.
 
 Slot ``draft_moe`` keeps its one-row BF16 launch. From two through 64 rows, a draft
@@ -57,8 +58,8 @@ class DraftMkm:
     @classmethod
     def build(cls, mlp) -> tuple[Optional[DraftMkm], str]:
         from sgl_nvidia_mega.qwen3_5.moe import mkm, route
-        from sgl_nvidia_mega.qwen3_5.sm103.moe import mkm as mkm_kernel
-        from sgl_nvidia_mega.qwen3_5.sm103.moe import router
+        from sgl_nvidia_mega.qwen3_5.gfx938.moe import mkm as mkm_kernel
+        from sgl_nvidia_mega.qwen3_5.gfx938.moe import router
 
         w13 = getattr(getattr(mlp, "experts", None), "w13_weight", None)
         if not isinstance(w13, torch.Tensor) or w13.dtype != torch.uint8:

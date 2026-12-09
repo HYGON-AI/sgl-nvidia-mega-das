@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Which kernel fills each slot of a covered step, per width (rows), fixed at build.
 
 A slot runs only where the runtime's default or explicit slot policy requests it, it is
@@ -52,8 +53,8 @@ MULTI_REQUEST = "multi_request"
 GDN_FRONT_ROWS = 7  # the one-request custom front's fixed width
 GDN_TRT_FRONT_MAX_ROWS = 28  # TensorRT-LLM's front, through four requests
 
-# Each slot's widest step: its launcher's bound (sm103/moe/router.py MAX_TOKENS,
-# sm103/moe/mkm.py MAX_TOKENS, sm103/hop OPROJ_MAX_M, sm103/attention/mka.py), and for
+# Each slot's widest step: its launcher's bound (gfx938/moe/router.py MAX_TOKENS,
+# gfx938/moe/mkm.py MAX_TOKENS, gfx938/hop OPROJ_MAX_M, gfx938/attention/mka.py), and for
 # hop the rows up to which FlashInfer's MNNVL CuTe DSL fusion runs the one-shot
 # all-reduce the hop equals bit for bit (its finalize runs one-shot up to 23 rows)
 ROUTE_MAX_ROWS = 16
@@ -117,7 +118,7 @@ def lowm_se_pre_rows(tp_size: int, tep8_m: bool = False) -> int:
 class Slots(msgspec.Struct, frozen=True):
     """The kernels that fill one width's step."""
 
-    route: bool = False  # router GEMM + NVFP4 input quantization (sm103/moe/router.py)
+    route: bool = False  # router GEMM + NVFP4 input quantization (gfx938/moe/router.py)
     # behind SGLang's router GEMM: top-10 + NVFP4 input in one launch (moe/route.py)
     route_topk: bool = False
     route_gemm: bool = False  # with the router front's tiles in place of that GEMM
@@ -126,7 +127,7 @@ class Slots(msgspec.Struct, frozen=True):
     # Internal TEP8 S1/S2 path: route followed by routing-only route_topk tables
     route_pre_topk: bool = False
     mkm: bool = (
-        False  # top-10 + FC1 + SwiGLU + FC2 on route's outputs (sm103/moe/mkm.py)
+        False  # top-10 + FC1 + SwiGLU + FC2 on route's outputs (gfx938/moe/mkm.py)
     )
     # in route_topk's place: the 32-token engine on the router GEMM's logits
     mkm_m32: bool = False
@@ -137,7 +138,7 @@ class Slots(msgspec.Struct, frozen=True):
     mkm_m512: bool = False  # likewise, its 512-token engine
     gdn_verify: bool = False  # the GDN verify chain's launch choices (gdn/verify.py)
     gdn_pdl: bool = False  # its ReplaySSM verify launched dependent on the conv
-    # its ReplaySSM verify, gated norm and FP8 output in one launch (sm103/gdn/core.py)
+    # its ReplaySSM verify, gated norm and FP8 output in one launch (gfx938/gdn/core.py)
     gdn_core: bool = False
     # its conv with every x row loaded first and each window row in one store (gdn/conv.py; bitwise)
     gdn_conv: bool = False

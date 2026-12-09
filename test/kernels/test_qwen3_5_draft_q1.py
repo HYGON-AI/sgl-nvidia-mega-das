@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-"""The MTP draft's q1 decode attention (SKV2-Q1, sm103/draft/q1.py) on one SM100-family
+# Modified by Hygon Information Technology Co., Ltd., 2026.
+"""The MTP draft's q1 decode attention (SKV2-Q1, gfx938/draft/q1.py) on one SM100-family
 GPU (GB300): FP8 paged KV of one KV head, 4 query heads (TP8) and 8 (TP4), 64-token
 pages, at KV lengths from 1 to 150K:
 - against a float64 attention over the same FP8 values, no farther than trtllm-gen
@@ -18,7 +19,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from sgl_nvidia_mega.qwen3_5.sm103.draft import q1
+from sgl_nvidia_mega.qwen3_5.gfx938.draft import q1
 
 PAGE, D = q1.PAGE_SIZE, q1.HEAD_DIM
 SCALING = D**-0.5  # Qwen3.5's attention scaling

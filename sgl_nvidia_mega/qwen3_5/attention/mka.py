@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang branch nvidia/qwen35-agentx-gb300:
 # python/sglang/srt/models/qwen3_5.py (Qwen3_5AttentionDecoderLayer._mka_static_eligible,
 # _mka_eligible and _mka_self_attention).
 """Slot ``mka``: the full attention of a covered target-verify step through the fused
 prologue and epilogue of SGLang branch nvidia/qwen35-agentx-gb300
-(``sm103/attention/mka.py``) around the attention.
+(``gfx938/attention/mka.py``) around the attention.
 
 The prologue takes the normed rows and writes the FP8 query rows, the bf16 gate and this
 step's FP8 K / V rows into the forward view's pool; the attention reads them (slot
@@ -143,7 +144,7 @@ def pack(layer, route_lin: bool = False) -> str:
     # TP2 and DEP8 keep the stock GEMMs; its generic front needs no packed weights.
     if layer.num_heads > 8:
         return _pack_route_lin(layer) if route_lin else ""
-    from sgl_nvidia_mega.qwen3_5.sm103.attention import mka as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention import mka as kernels
 
     kernels.build(layer.qkv_proj.weight.device)
     WEIGHTS[layer.attn.layer_id] = (
@@ -163,7 +164,7 @@ def _pack_route_lin(layer) -> str:
     from sglang.srt.layers.layer_boundary.fusions.norm import fused_norm_gamma
     from sglang.srt.runtime_context import get_parallel
 
-    from sgl_nvidia_mega.qwen3_5.sm103.hop import RL_WORLD, pack_router_lin
+    from sgl_nvidia_mega.qwen3_5.gfx938.hop import RL_WORLD, pack_router_lin
 
     group = get_parallel().tp_group
     mlp = getattr(layer, "mlp", None)
@@ -208,7 +209,7 @@ def step(layer, x, st):
     from sglang.srt.runtime_context import get_parallel
 
     from sgl_nvidia_mega.qwen3_5.attention import split_kv
-    from sgl_nvidia_mega.qwen3_5.sm103.attention import mka as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention import mka as kernels
 
     m = x.shape[0]
     fused_max = (
@@ -322,9 +323,9 @@ def _front_step(layer, x, st):
 
     from sgl_nvidia_mega.qwen3_5 import lowm
     from sgl_nvidia_mega.qwen3_5.attention import split_kv
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.gate_quant import gate_quant
-    from sgl_nvidia_mega.qwen3_5.sm103.attention.q35_cp_lite import CpLite
-    from sgl_nvidia_mega.qwen3_5.sm103.draft.front import (
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.gate_quant import gate_quant
+    from sgl_nvidia_mega.qwen3_5.gfx938.attention.q35_cp_lite import CpLite
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft.front import (
         fused_qk_gemma_rmsnorm_rope_gate,
     )
 

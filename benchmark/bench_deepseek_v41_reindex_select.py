@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Microbenchmark of one indexer consumer ("Reindex") layer at decode: SGLang's
 ``sparse_logits`` + ``topk_transform_sparse`` against the fused kernel
-(sm103/attention/reindex_select.py), on one GPU.
+(gfx938/attention/reindex_select.py), on one GPU.
 
 Each arm is a CUDA graph of ``--calls`` back-to-back layers; ``cold`` puts an L2 flush
 before every layer and subtracts a graph of the flushes alone. Arms alternate
@@ -23,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "test" / "kernels")
 
 import test_deepseek_v41_reindex_select as cases  # noqa: E402
 
-from sgl_nvidia_mega.deepseek_v41.sm103.attention import (  # noqa: E402
+from sgl_nvidia_mega.deepseek_v41.gfx938.attention import (  # noqa: E402
     reindex_select as rs,
 )
 

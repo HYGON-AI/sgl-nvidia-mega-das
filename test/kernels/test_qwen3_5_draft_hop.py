@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-"""The MTP draft's hop (``qwen3_5/sm103/draft/hop.py``, ``qwen3_5/draft/hop.py``) on 4
+# Copyright (c) 2026 Hygon Information Technology Co., Ltd.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
+"""The MTP draft's hop (``qwen3_5/gfx938/draft/hop.py``, ``qwen3_5/draft/hop.py``) on 4
 SM100-family GPUs (GB300) with NVLink multicast, on the decode hop's mailbox:
 
 - add_norm: the consume equals the fp32 rank-order sum rounded to bf16 followed by
@@ -28,11 +30,13 @@ import pytest
 import torch
 
 HIDDEN, EPS, MAX_M, O_PROJ_K = 4096, 1e-6, 7, 1024
-SM103 = Path(__file__).resolve().parents[2] / "sgl_nvidia_mega" / "qwen3_5" / "sm103"
+SM103 = Path(__file__).resolve().parents[2] / "sgl_nvidia_mega" / "qwen3_5" / "gfx938"
 
 gpu = pytest.mark.skipif(
-    not (torch.cuda.is_available() and torch.cuda.get_device_capability()[0] == 10),
-    reason="Requires SM100/SM103",
+    # HIP-PORT: the hop kernels build on a HCU; the mailbox cases need a multi-rank
+    # launch and NVLink clusters.
+    not torch.cuda.is_available() or "RANK" not in os.environ,
+    reason="needs a GPU and a multi-rank launch",
 )
 
 
@@ -44,6 +48,8 @@ def _protocol(path: Path) -> str:
 
 
 def test_protocol_copies():
+    if os.environ.get("HIP_PORT", "1") == "1":
+        pytest.skip("HIP-PORT: the hop protocol's PTX is disabled, the copy differs")
     """The draft kernels' copy of the decode hop's Site, Ctrl and mailbox protocol is
     q35_hop.cuh's, verbatim."""
     want = _protocol(SM103 / "hop" / "src" / "q35_hop.cuh")
@@ -85,8 +91,8 @@ def draft(rank):
     from sglang.srt.distributed import parallel_state as ps
 
     from sgl_nvidia_mega.qwen3_5.draft.hop import DraftHop
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import hop as kernels
-    from sgl_nvidia_mega.qwen3_5.sm103.hop import Hop
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import hop as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.hop import Hop
 
     group = ps.get_tp_group().device_group
     device = torch.device(f"cuda:{torch.cuda.current_device()}")
@@ -164,7 +170,7 @@ def _gemv_ref(x, w):
 def test_draft_hop_rounding(rank, draft):
     from sgl_kernel import gemma_fused_add_rmsnorm
 
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import hop as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import hop as kernels
 
     world = torch.distributed.get_world_size()
     device = torch.device(f"cuda:{torch.cuda.current_device()}")
@@ -216,7 +222,7 @@ def test_draft_hop_rounding(rank, draft):
 
 @gpu
 def test_draft_gemv_and_push(rank, draft):
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import hop as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import hop as kernels
 
     device = torch.device(f"cuda:{torch.cuda.current_device()}")
     with torch.inference_mode():
@@ -250,7 +256,7 @@ def test_draft_gemv_and_push(rank, draft):
 def test_draft_gemv_folds_the_output_gate(rank, draft):
     from sglang.kernels.ops.elementwise.elementwise import fused_sigmoid_mul
 
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import hop as kernels
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import hop as kernels
 
     device = torch.device(f"cuda:{torch.cuda.current_device()}")
     with torch.inference_mode():

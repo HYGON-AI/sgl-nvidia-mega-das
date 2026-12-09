@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 #
 # Derived from TensorRT-LLM's DSpark stage-0 token table (NVIDIA Corporation, Apache-2.0):
 # the table, its fill by the live kernels, the one-launch gather and the bitwise
@@ -133,7 +134,7 @@ def gather(
         DIM=table.head_dim,
         WAIT=use_pdl,
         num_warps=2,
-        **({"launch_pdl": True} if use_pdl else {}),
+        **({"launch_pdl": True} if use_pdl and torch.version.hip is None else {}),
     )
     return q, kv
 

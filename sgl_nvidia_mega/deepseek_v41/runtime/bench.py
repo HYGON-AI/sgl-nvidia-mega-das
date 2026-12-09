@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Benchmark-only switches for served A/B timing (``benchmark/ab_step_times.py``). Both
 are off unless their variable is set; neither changes a kernel of the step.
 
@@ -25,7 +26,7 @@ accuracy run never sets it.
 
 ``SGLANG_NVIDIA_MEGAKERNEL_BENCH_STEP_TIMES=<directory>``: each covered verify and draft
 graph replay writes a %globaltimer stamp (and its first row's position) from a one-CTA
-kernel (sm103/src/bench_stamp.cu) forked at the start of the forward and joined at its
+kernel (gfx938/src/bench_stamp.cu) forked at the start of the forward and joined at its
 end, into a pinned ring a
 host thread drains to ``<directory>/events-r<rank>.bin`` (int64 [time ns, meta, position,
 seq]). On TP rank 0 the same kernel also writes, per MoE layer of the graph's previous
@@ -271,7 +272,7 @@ def _stamp_kernel(device_index: int):
     from sgl_nvidia_mega.common.jit import compile_source, load
 
     source = (
-        Path(__file__).resolve().parents[1] / "sm103" / "src" / "bench_stamp.cu"
+        Path(__file__).resolve().parents[1] / "gfx938" / "src" / "bench_stamp.cu"
     ).read_text()
     major, minor = torch.cuda.get_device_capability(device_index)
     with torch.cuda.device(device_index):

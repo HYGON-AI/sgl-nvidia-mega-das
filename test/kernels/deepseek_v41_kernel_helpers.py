@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Helpers shared by the DeepSeek-V4.1 slot kernel tests (not collected by pytest)."""
 
 import ctypes
@@ -11,10 +12,16 @@ from sgl_nvidia_mega.common import jit
 _LATE = r"""
 extern "C" __global__ void late_copy(const int* src, int* dst, int n,
                                      unsigned long long delay_ns) {
+#if defined(__HIP_PLATFORM_AMD__)
+    // HIP-PORT: no PDL and no %globaltimer; clock64() ticks at the GPU clock.
+    unsigned long long t0 = clock64(), t;
+    do { t = clock64(); } while (t - t0 < delay_ns);
+#else
     asm volatile("griddepcontrol.launch_dependents;" ::: "memory");
     unsigned long long t0, t;
     asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t0));
     do { asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t)); } while (t - t0 < delay_ns);
+#endif
     for (int i = threadIdx.x; i < n; i += blockDim.x) dst[i] = src[i];
 }
 """

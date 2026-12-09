@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """The MoE step over a layer's MoE block weights (owner: MoE lane): router gate,
 top-k, the routed experts (the GEMM pair at 1-48 rows, else FlashInfer's MoE), the
 shared expert on the side stream, and a deferred finalize.
@@ -22,7 +23,7 @@ logger = logging.getLogger(__name__)
 def gemm2_options(slots) -> dict:
     """The routed GEMM2 build the slots ask for (slot gemm2_pipe; slot gemm2_reg_pool:
     that build capped at GEMM2_POOL_REGISTERS per thread)."""
-    from sgl_nvidia_mega.deepseek_v41.sm103.moe.routed_expert_gemm import (
+    from sgl_nvidia_mega.deepseek_v41.gfx938.moe.routed_expert_gemm import (
         GEMM2_POOL_REGISTERS,
     )
 
@@ -34,7 +35,7 @@ def gemm2_options(slots) -> dict:
 
 def gemm2_pool_summary(bound: routed.Bound) -> str:
     """The register-pool GEMM2 as built: its cap, registers and spill bytes per thread."""
-    from sgl_nvidia_mega.deepseek_v41.sm103.moe.routed_expert_gemm import (
+    from sgl_nvidia_mega.deepseek_v41.gfx938.moe.routed_expert_gemm import (
         kernel_registers,
     )
 
@@ -52,7 +53,7 @@ def build(model, ctx, group) -> routed.Bound:
     """The routed-expert GEMM pair of every MoE layer (slot ``moe``; slot ``gate``:
     its fast top-k); the result is ``st.bound["moe"]``."""
     from sgl_nvidia_mega.deepseek_v41.runtime import SLOTS
-    from sgl_nvidia_mega.deepseek_v41.sm103.moe.router_mma import gate_route_release
+    from sgl_nvidia_mega.deepseek_v41.gfx938.moe.router_mma import gate_route_release
 
     if "moe" not in SLOTS:
         return routed.Bound(reason="stock (SGLANG_NVIDIA_MEGAKERNEL_SLOTS)")

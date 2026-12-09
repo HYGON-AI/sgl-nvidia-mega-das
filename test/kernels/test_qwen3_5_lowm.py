@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-"""The low-M projection launches (slots lowm_in / lowm_out / lowm_se, sm103/lowm) on one SM100-family GPU
+# Modified by Hygon Information Technology Co., Ltd., 2026.
+"""The low-M projection launches (slots lowm_in / lowm_out / lowm_se, gfx938/lowm) on one SM100-family GPU
 (GB300), numeric against SGLang's static quantize + FlashInfer FP8 BMM, eager and replayed from a CUDA graph:
 - the in-register quantization is SGLang's static quantize bit for bit: a BF16-input launch equals, byte for
   byte, the same launch on SGLang's E4M3 quantization of the rows;
@@ -14,7 +15,7 @@
 import pytest
 import torch
 
-from sgl_nvidia_mega.qwen3_5.sm103 import lowm
+from sgl_nvidia_mega.qwen3_5.gfx938 import lowm
 
 FP8 = torch.float8_e4m3fn
 

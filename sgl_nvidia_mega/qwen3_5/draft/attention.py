@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # Adapted from SGLang (Apache-2.0, SGLang Team):
 # python/sglang/srt/models/qwen3_5.py (Qwen3_5AttentionDecoderLayer.self_attention) and
 # python/sglang/srt/layers/attention/trtllm_mha_backend.py (TRTLLMHAAttnBackend
@@ -13,7 +14,7 @@ the qkv projection with the fused q / k Gemma RMSNorm + RoPE + gate split, the f
 FP8 quantization of q / k / v with the paged KV write, trtllm-gen's decode with
 ``q_len_per_req`` rows a request (1 for a draft step, the verify width for the draft
 extend), the sigmoid output gate and ``o_proj``. Slot ``draft_q1`` runs a draft step's
-decode as the q1 split-KV kernel (``sm103/draft/q1``).
+decode as the q1 split-KV kernel (``gfx938/draft/q1``).
 """
 
 from __future__ import annotations
@@ -195,7 +196,7 @@ class Attention:
         ones = torch.ones(1, dtype=torch.float32, device=device)
         self.k_scale = attn.k_scale if attn.k_scale is not None else ones
         self.v_scale = attn.v_scale if attn.v_scale is not None else ones
-        self.q1 = None  # sm103.draft.q1 decode (slot draft_q1), set by DraftLoop
+        self.q1 = None  # gfx938.draft.q1 decode (slot draft_q1), set by DraftLoop
         self._noted: set = set()  # engagement lines logged (once each, under capture)
         # slot draft_front: 2.2's attention front writes the KV and FP8 q in one launch
         self.front = "draft_front" in parts.slots
@@ -245,7 +246,7 @@ class Attention:
         """Slot draft_front (2.2's ATTN_FRONT): the qkv projection, then one Triton launch for
         the q / k Gemma RMSNorm, RoPE, gate split, FP8 q, and K / V into the FP8 cache
         at ``cache_loc``: (q8 [rows, heads * head_dim], gate)."""
-        from sgl_nvidia_mega.qwen3_5.sm103.draft.front import (
+        from sgl_nvidia_mega.qwen3_5.gfx938.draft.front import (
             fused_qk_gemma_rmsnorm_rope_gate,
         )
 
@@ -520,10 +521,10 @@ def _q1_label():
 
 
 def build_q1(parts):
-    """Slot draft_q1: the draft steps' q1 decode as 2.2's SKV2-Q1 (``sm103/draft/q1``),
+    """Slot draft_q1: the draft steps' q1 decode as 2.2's SKV2-Q1 (``gfx938/draft/q1``),
     a callable (q8, kv, meta) -> [1, heads, head_dim] bf16; each layout's producer
     compiles at the graph warmup's first call, outside capture, as in 2.2."""
-    from sgl_nvidia_mega.qwen3_5.sm103.draft import q1
+    from sgl_nvidia_mega.qwen3_5.gfx938.draft import q1
 
     attention, device = parts.attention, parts.device
     why = q1.enabled_reason(

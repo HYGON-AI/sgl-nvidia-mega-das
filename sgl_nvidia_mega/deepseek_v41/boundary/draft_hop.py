@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Slot draft_hop: the DSpark draft stages' posts on the plugin's Lamport all-reduce +
 mHC where SGLang has no fused post (attention TP8, MoE TP4 x EP2).
 
@@ -152,7 +153,7 @@ def _mailbox(
     mbarrier_exchange: bool = False,
     tp8_cluster_tuning: bool = False,
 ):
-    from sgl_nvidia_mega.deepseek_v41.sm103 import all_reduce_mhc
+    from sgl_nvidia_mega.deepseek_v41.gfx938 import all_reduce_mhc
 
     # before the consumer compiles: the deadline is a constant of its kernel
     all_reduce_mhc.set_wait_deadline(deadline_s)
